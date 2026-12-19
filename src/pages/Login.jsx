@@ -46,7 +46,10 @@ function NamePicker({ value, onChange }) {
 
 // There are no accounts. A phone is connected once with the link to the sheet's script and its secret phrase.
 export default function Login({ error }) {
-  const [name, setName] = useState('')
+  // the picked name is remembered, so a reload before connecting doesn't lose it
+  const [name, setName] = useState(() => {
+    try { return localStorage.getItem('money.pick') || '' } catch { return '' }
+  })
   const [link, setLink] = useState(sheetUrl)
   const [phrase, setPhrase] = useState('')
   const [busy, setBusy] = useState(false)
@@ -79,7 +82,10 @@ export default function Login({ error }) {
         <p className="mu" style={{ margin: '0 4px 10px', fontSize: 15 }}>Connect this phone once and it stays connected.</p>
         <form className="t" style={{ gap: 8, padding: 16 }} onSubmit={submit}>
           <span id="nm-label" style={{ fontSize: 13, fontWeight: 500 }}>Your name</span>
-          <NamePicker value={name} onChange={(picked) => { setName(picked); setProblem('') }} />
+          <NamePicker value={name} onChange={(picked) => {
+            setName(picked); setProblem('')
+            try { localStorage.setItem('money.pick', picked) } catch { /* private mode */ }
+          }} />
           {!sheetUrl && (<>
             <label htmlFor="lk" style={{ fontSize: 13, fontWeight: 500, paddingTop: 4 }}>Link to the sheet</label>
             <input id="lk" className="in" type="url" inputMode="url" autoComplete="off" required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://script.google.com/…/exec" />
