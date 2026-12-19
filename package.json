@@ -1,0 +1,23 @@
+{
+  "name": "money",
+  "version": "0.1.0",
+  "description": "Monthly budget for two",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/logic.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "type": "module"
+}

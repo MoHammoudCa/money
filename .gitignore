@@ -1,0 +1,5 @@
+node_modules
+dist
+dist-*
+# personal data used only for local previews and private checks, never commit it
+src/seed/*.json

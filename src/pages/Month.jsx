@@ -1,0 +1,116 @@
+import { Bar, Dot, Head, Icon, TxRow } from '../components/ui.jsx'
+import {
+  budgetOf, expensesIn, goalsFor, incomeIn, money, monthName, monthsWithData, pace, spentFor, sum, todayStr, totalsByCategory, whole, ymOf,
+} from '../lib/calc.js'
+
+export default function Month({ s, ix, ym, setYm }) {
+  const rows = expensesIn(s.transactions, ym)
+  const spent = sum(rows, (t) => t.amount)
+  const goals = goalsFor(s.months, ym)
+  const budget = budgetOf(goals)
+  const income = incomeIn(s.transactions, ym, ix.byId, s.settings.monthlyIncome)
+  const p = pace(spent, budget || income, ym)
+  const limit = budget || income
+  // income can be logged for next month, but there's nothing to look at there yet
+  const months = monthsWithData(s.transactions).filter((m) => m <= ymOf(todayStr()))
+
+  const byCat = Object.entries(totalsByCategory(rows)).sort((a, b) => b[1] - a[1]).slice(0, 4)
+  const over = Object.entries(goals).filter(([key, goal]) => spentFor(key, rows, ix.byId) > goal).map(([key]) => ix.byId[key]?.name || key)
+  const card = sum(rows.filter((t) => t.account === 'card'), (t) => t.amount)
+  const cash = sum(rows.filter((t) => t.account !== 'card'), (t) => t.amount)
+  const latest = s.transactions.filter((t) => t.month === ym).sort((a, b) => b.ts - a.ts).slice(0, 3)
+  const empty = s.transactions.length === 0
+
+  return (
+    <div className="app">
+      <Head right={<>
+        <span className="pill">{p.current ? `day ${p.day} of ${p.total}` : ym.slice(0, 4)}</span>
+        <a className="ib" href="#/settings" aria-label="Settings"><Icon name="sliders" size={20} /></a>
+      </>}>
+        <h1 style={{ display: 'flex' }}>
+          <select className="monthsel" aria-label="Month" value={ym} onChange={(e) => setYm(e.target.value)}>
+            {[...months].reverse().map((m) => <option key={m} value={m}>{monthName(m)}{m.slice(0, 4) !== ym.slice(0, 4) ? ' ' + m.slice(0, 4) : ''}</option>)}
+          </select>
+        </h1>
+      </Head>
+
+      <div className="t dark">
+        <span className="mu">{p.current ? 'Left to spend' : `Spent in ${monthName(ym)}`}</span>
+        <span className="huge">${money(p.current ? limit - spent : spent)}</span>
+        <Bar value={spent} max={limit} colour={spent > limit ? 'var(--red)' : '#fff'} track="#2E323B" style={{ marginTop: 4 }} />
+        <span className="mu">
+          {budget ? `$${money(spent)} of $${whole(budget)} spent` : <>No goals for this month yet. <a href="#/goals" style={{ textDecoration: 'underline' }}>Set them</a></>}
+        </span>
+      </div>
+
+      {empty ? (
+        <div className="t" style={{ gap: 10 }}>
+          <span className="h" style={{ padding: 0 }}>Nothing here yet</span>
+          <span className="mu">Add your first expense, or bring in everything you logged in Money Manager.</span>
+          <a className="btn" href="#/add">Add an expense</a>
+          <a className="btn ghost" href="#/settings">Import from Money Manager</a>
+        </div>
+      ) : (<>
+        {p.current ? (
+          <div className="two">
+            <div className="t" style={{ background: 'var(--pink)' }}>
+              <span className="mu" style={{ color: '#5C2740' }}>You can spend</span>
+              <span className="big">${money(Math.max(0, p.perDay))}</span>
+              <span className="mu" style={{ color: '#5C2740' }}>{p.daysLeft > 0 ? `a day for ${p.daysLeft} ${p.daysLeft === 1 ? 'day' : 'days'}` : 'left for today'}</span>
+            </div>
+            <div className="t" style={{ background: p.onPaceFor > limit ? 'var(--yel)' : 'var(--mint)' }}>
+              <span className="mu" style={{ color: '#24503A' }}>On pace for</span>
+              <span className="big">${whole(p.onPaceFor)}</span>
+              <span className="mu" style={{ color: '#24503A' }}>${whole(Math.abs(limit - p.onPaceFor))} {p.onPaceFor > limit ? 'over' : 'under'} budget</span>
+            </div>
+          </div>
+        ) : (
+          <div className="two">
+            <div className="t" style={{ background: 'var(--mint)' }}>
+              <span className="mu" style={{ color: '#24503A' }}>Left over</span>
+              <span className="big">${money(income - spent)}</span>
+              <span className="mu" style={{ color: '#24503A' }}>of ${whole(income)} income</span>
+            </div>
+            <div className="t" style={{ background: 'var(--pink)' }}>
+              <span className="mu" style={{ color: '#5C2740' }}>Against budget</span>
+              <span className="big">${whole(Math.abs(budget - spent))}</span>
+              <span className="mu" style={{ color: '#5C2740' }}>{spent > budget ? 'over' : 'under'} ${whole(budget)}</span>
+            </div>
+          </div>
+        )}
+
+        <div className="two">
+          <div className="t" style={{ gap: 0 }}>
+            <span className="h">{p.current ? 'Biggest so far' : 'Biggest'}</span>
+            {byCat.map(([id, total]) => (
+              <a key={id} className="it slim" href={`#/cat/${id}`}>
+                <span className="lead" style={{ gap: 8 }}><Dot colour={ix.groupOf(id)?.deep} /><span className="txt">{ix.byId[id]?.name || id}</span></span>
+                <span className="amt">{whole(total)}</span>
+              </a>
+            ))}
+          </div>
+          <div className="stack">
+            <a className="t" href="#/goals" style={{ background: over.length ? 'var(--yel)' : 'var(--mint)', flex: 1 }}>
+              <span className="mu" style={{ color: over.length ? '#5A4A00' : '#24503A' }}>Over goal</span>
+              <span className="big">{over.length}</span>
+              <span className="mu" style={{ color: over.length ? '#5A4A00' : '#24503A' }}>
+                {over.length ? over.slice(0, 2).join(', ') + (over.length > 2 ? ` +${over.length - 2}` : '') : 'every goal is on track'}
+              </span>
+            </a>
+            <div className="t" style={{ flex: 1, gap: 6 }}>
+              <span className="mu">Card {whole(spent ? (card / spent) * 100 : 0)}% · Cash {whole(spent ? (cash / spent) * 100 : 0)}%</span>
+              <Bar value={card} max={spent} track="#B9BEC8" />
+              <span style={{ fontSize: 13, fontWeight: 600 }}>${money(card)} · ${money(cash)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="t" style={{ gap: 0 }}>
+          <div className="hrow"><span className="h">Latest</span><a className="link" href="#/entries">All entries</a></div>
+          {latest.map((tx) => <TxRow key={tx.id} tx={tx} ix={ix} labels={s.settings.withLabels} showDate />)}
+          {!latest.length && <span className="mu">No entries this month.</span>}
+        </div>
+      </>)}
+    </div>
+  )
+}

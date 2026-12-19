@@ -1,0 +1,92 @@
+// Unit checks for the import, the month maths and the offline queue.
+// If a personal export sits in src/seed/ (git-ignored) with an expected.json beside it,
+// the import is also checked against those real figures.
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import { rowsToData, withFromNote, placeFromNote } from '../src/lib/importer.js'
+import { DEFAULT_CATEGORIES } from '../src/lib/defaults.js'
+import { applyQueue, resolveCategory } from '../src/lib/backend-sheets.js'
+import * as c from '../src/lib/calc.js'
+
+// who-with and place, read from a note
+assert.equal(withFromNote('Burger place bel sheghel'), 'work')
+assert.equal(withFromNote('Cafe lahalo'), 'alone')
+assert.equal(withFromNote('Pizza with fam'), 'family')
+assert.equal(withFromNote('Cafe'), null)
+assert.equal(withFromNote('Dinner with Sam', ['sam']), 'partner')
+assert.equal(withFromNote('Samosa stand', ['sam']), null)
+assert.equal(placeFromNote('Burger place bel sheghel'), 'Burger Place')
+assert.equal(placeFromNote('upper gate + ice tea'), 'Upper Gate')
+assert.equal(placeFromNote('Coffee van x2'), 'Coffee Van')
+assert.equal(placeFromNote('Sheghel'), '')
+
+// month maths
+assert.equal(c.shiftMonth('2026-12', 1), '2027-01')
+assert.equal(c.daysInMonth('2026-02'), 28)
+const p = c.pace(600, 1400, '2026-12', '2026-12-19')
+assert.deepEqual([p.left, p.daysLeft, p.perDay, Math.round(p.onPaceFor)], [800, 12, 66.67, 979])
+assert.equal(c.pace(600, 1400, '2026-11', '2026-12-19').current, false)
+assert.deepEqual(c.goalsFor({ '2026-06': { goals: { a: 1 } }, '2026-09': { goals: { a: 2 } } }, '2026-08'), { a: 1 })
+assert.deepEqual(c.goalsFor({ '2026-06': { goals: { a: 1 } }, '2026-09': { goals: { a: 2 } } }, '2026-10'), { a: 2 })
+
+// a small made-up export
+const rows = [
+  { date: '2026-12-01', time: '09:00:00', account: 'Card', category: '💰 Salary', subcategory: null, note: null, amount: 1000, type: 'Income' },
+  { date: '2026-12-17', time: '09:00:00', account: 'Card', category: '💰 Salary', subcategory: null, note: 'January', amount: 1000, type: 'Income' },
+  { date: '2026-12-05', time: '10:00:00', account: 'Card', category: 'Other', subcategory: null, note: 'Freelance', amount: 80, type: 'Income' },
+  { date: '2026-12-06', time: '10:00:00', account: 'Card', category: 'Other', subcategory: null, note: 'Correction', amount: 50, type: 'Income' },
+  { date: '2026-12-02', time: '13:00:00', account: 'Cash', category: '🍜 Food', subcategory: 'Lunch', note: 'hot bites', amount: 12, type: 'Expense' },
+  { date: '2026-12-03', time: '13:00:00', account: 'Card', category: '🍜 Food', subcategory: 'Lunch', note: 'Hotbites bel sheghel', amount: 10, type: 'Expense' },
+  { date: '2026-12-03', time: '18:00:00', account: 'Card', category: '🕹Subscriptions', subcategory: 'music', note: null, amount: 5, type: 'Expense' },
+  { date: '2026-12-04', time: '08:00:00', account: 'Cash', category: '🍜 Food', subcategory: 'Coffee', note: 'Cafe', amount: 3, type: 'Expense' },
+  { date: '2026-12-04', time: '08:00:00', account: 'Cash', category: '🍜 Food', subcategory: 'Coffee', note: 'Cafe', amount: 3, type: 'Expense' },
+]
+const { transactions, newCategories } = rowsToData(rows, DEFAULT_CATEGORIES)
+const cats = [...DEFAULT_CATEGORIES, ...newCategories]
+const { byId, groupOf } = c.indexCategories(cats)
+assert.equal(new Set(transactions.map((t) => t.id)).size, rows.length, 'two identical rows on one day stay two entries')
+assert.deepEqual(newCategories.map((x) => x.id).sort(), ['income.freelance', 'subscriptions.music'])
+assert.equal(c.incomeIn(transactions, '2026-12', byId), 1080)   // salary + freelance, not the correction
+assert.equal(c.incomeIn(transactions, '2027-01', byId), 1000)   // the salary marked "January"
+const dec = c.expensesIn(transactions, '2026-12')
+assert.equal(c.sum(dec, (t) => t.amount), 33)
+assert.equal(c.spentFor('food', dec, byId), 28)
+assert.equal(c.spentFor('subscriptions', dec, byId), 5)
+assert.equal(groupOf('food.lunch').id, 'food')
+const top = c.topPlaces(dec, 1)[0]
+assert.deepEqual([top.visits, top.total], [2, 22], 'two spellings of one place are merged')
+assert.equal(c.byWith(dec).work.count, 1)
+// importing again changes nothing, whatever the reader did to the emoji in the category
+const mangled = rows.map((r) => ({ ...r, category: r.category.replace(/[^\x00-\x7F]/g, '') }))
+assert.deepEqual(rowsToData(mangled, cats).transactions.map((t) => t.id), transactions.map((t) => t.id))
+
+// changes waiting on the phone are laid over what the sheet holds
+const sheet = { entries: [{ id: '1', amount: 5 }, { id: '2', amount: 7 }], categories: [], goals: { '2026-12': { x: 1 } }, settings: { monthlyIncome: 1 } }
+const now = applyQueue(sheet, [
+  { t: 'tx', row: { id: '1', amount: 6 } }, { t: 'tx', row: { id: '3', amount: 9 } }, { t: 'txdel', id: '2' },
+  { t: 'goals', ym: '2026-12', goals: { x: 2 } }, { t: 'settings', settings: { monthlyIncome: 3 } },
+])
+assert.deepEqual(now.entries.map((e) => [e.id, e.amount]), [['1', 6], ['3', 9]])
+assert.deepEqual([now.goals['2026-12'].x, now.settings.monthlyIncome], [2, 3])
+assert.equal(sheet.entries.length, 2, 'the copy of the sheet itself is left alone')
+
+// a row typed into the sheet by hand, with a category name and no id
+assert.equal(resolveCategory({ category: 'lunch', type: '' }, DEFAULT_CATEGORIES), 'food.lunch')
+assert.equal(resolveCategory({ category: 'Salary', type: 'income' }, DEFAULT_CATEGORIES), 'income.salary')
+assert.equal(resolveCategory({ category: 'no such thing', type: 'expense' }, DEFAULT_CATEGORIES), 'extra.other')
+assert.equal(resolveCategory({ categoryId: 'food.coffee', category: 'whatever' }, DEFAULT_CATEGORIES), 'food.coffee')
+
+const seedDir = new URL('../src/seed/', import.meta.url)
+const have = (f) => fs.existsSync(new URL(f, seedDir))
+if (!have('rows.json') || !have('expected.json')) { console.log('all checks passed (no personal export to compare against)'); process.exit(0) }
+
+const read = (f) => JSON.parse(fs.readFileSync(new URL(f, seedDir)))
+const expected = read('expected.json')
+const setup = have('setup.json') ? read('setup.json') : {}
+const real = rowsToData(read('rows.json'), DEFAULT_CATEGORIES, { partnerWords: setup.settings?.partnerWords })
+const realIx = c.indexCategories([...DEFAULT_CATEGORIES, ...real.newCategories])
+assert.equal(real.transactions.length, expected.rows)
+for (const [ym, total] of Object.entries(expected.spent)) assert.equal(c.sum(c.expensesIn(real.transactions, ym), (t) => t.amount), total, 'spent ' + ym)
+for (const [ym, total] of Object.entries(expected.income)) assert.equal(c.incomeIn(real.transactions, ym, realIx.byId), total, 'income ' + ym)
+if (setup.goals) for (const key of Object.keys(setup.goals)) assert.ok(realIx.byId[key], 'goal points at a real category: ' + key)
+console.log('all checks passed, including', expected.rows, 'rows of the personal export')

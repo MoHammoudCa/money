@@ -1,0 +1,37 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useStore } from './lib/store.js'
+import { useRoute } from './lib/route.js'
+import { indexCategories, todayStr, ymOf } from './lib/calc.js'
+import { Nav } from './components/ui.jsx'
+import Login from './pages/Login.jsx'
+import Month from './pages/Month.jsx'
+import Add from './pages/Add.jsx'
+import Entries from './pages/Entries.jsx'
+import Category from './pages/Category.jsx'
+import Analytics from './pages/Analytics.jsx'
+import Goals from './pages/Goals.jsx'
+import Settings from './pages/Settings.jsx'
+
+export default function App() {
+  const s = useStore()
+  const route = useRoute()
+  const [ym, setYm] = useState(() => ymOf(todayStr()))
+  const ix = useMemo(() => indexCategories(s.categories), [s.categories])
+
+  useEffect(() => { window.scrollTo(0, 0) }, [route.path])
+
+  if (!s.ready) return <div className="app bare"><div className="center mu" style={{ textAlign: 'center' }}>Loading</div></div>
+  if (!s.user) return <Login error={s.authError} />
+
+  const props = { s, ix, ym, setYm, route }
+  const [, page, arg] = route.path.split('/')
+
+  if (page === 'add') return <Add {...props} key="new" />
+  if (page === 'edit') return <Add {...props} id={arg} key={arg} />
+  if (page === 'settings') return <Settings {...props} />
+  if (page === 'cat') return <><Category {...props} id={decodeURIComponent(arg || '')} /><Nav active="month" /></>
+  if (page === 'entries') return <><Entries {...props} /><Nav active="entries" /></>
+  if (page === 'analytics') return <><Analytics {...props} /><Nav active="analytics" /></>
+  if (page === 'goals') return <><Goals {...props} /><Nav active="goals" /></>
+  return <><Month {...props} /><Nav active="month" /></>
+}
