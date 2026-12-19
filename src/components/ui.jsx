@@ -24,6 +24,8 @@ const PATHS = {
   down: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   up: <path d="M12 16V5M7 9l5-5 5 5M5 20h14" />,
   dot: <circle cx="12" cy="12" r="3" />,
+  chev: <path d="M6 9l6 6 6-6" />,
+  heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
 }
 
 export function Icon({ name, size = 22, stroke = 2 }) {

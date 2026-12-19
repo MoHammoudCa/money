@@ -7,3 +7,9 @@ export const preview = import.meta.env.VITE_PREVIEW === '1'
 export const sheetUrl =
   import.meta.env.VITE_SHEET_URL ||
   'https://script.google.com/macros/s/AKfycbzJ86gL3UjvgVnykSqVMoJq4KwdPFF7h03qdjFzxbyW_a0BT2HTj-jO6wykKCgK8FYk/exec'
+
+// The people who use it. The connect screen offers these names, and entries show who added them.
+export const people = [
+  { name: 'Mhmd', tint: 'var(--sky)', tilt: -6 },
+  { name: 'Rimo', tint: 'var(--pink)', tilt: 6 },
+]

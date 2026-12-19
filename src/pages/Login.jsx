@@ -1,11 +1,48 @@
 import { useState } from 'react'
 import { actions } from '../lib/store.js'
-import { sheetUrl } from '../lib/config.js'
+import { sheetUrl, people } from '../lib/config.js'
 import { Icon } from '../components/ui.jsx'
 
 const tile = (flex, colour, icon, ink) => (
   <i style={{ flex, background: colour, color: ink }}><Icon name={icon} size={30} /></i>
 )
+
+function NamePicker({ value, onChange }) {
+  const [open, setOpen] = useState(false)
+  const picked = people.find((p) => p.name === value)
+  const initial = (p) => (
+    <span className="initial" style={{ background: p ? p.tint : 'var(--bg)', transform: `rotate(${p ? p.tilt : -6}deg)` }}>{p ? p.name[0] : '?'}</span>
+  )
+
+  return (
+    <div
+      className="picker"
+      onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}
+    >
+      <button id="nm" type="button" className="picker-btn" aria-haspopup="listbox" aria-expanded={open} aria-labelledby="nm-label nm" onClick={() => setOpen(!open)}>
+        {initial(picked)}
+        {picked ? picked.name : <span className="picker-hint">Who are you?</span>}
+        <span className="chev"><Icon name="chev" size={20} stroke={2.5} /></span>
+      </button>
+      {open && (
+        <div className="picker-menu" role="listbox" aria-labelledby="nm-label">
+          {people.map((p) => (
+            <button
+              key={p.name} type="button" role="option" aria-selected={p.name === value} className="picker-option"
+              style={p.name === value ? { background: p.tint } : undefined}
+              onClick={() => { onChange(p.name); setOpen(false) }}
+            >
+              {initial(p)}
+              {p.name}
+              {p.name === value && <span className="chev"><Icon name="heart" size={18} stroke={2.5} /></span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
 // There are no accounts. A phone is connected once with the link to the sheet's script and its secret phrase.
 export default function Login({ error }) {
@@ -17,6 +54,7 @@ export default function Login({ error }) {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (!name) return setProblem('Pick your name first.')
     setBusy(true)
     setProblem('')
     try {
@@ -40,8 +78,8 @@ export default function Login({ error }) {
         <h1 style={{ margin: '0 4px', fontSize: 36, lineHeight: '40px', letterSpacing: -1 }}>Our month,<br />in one place.</h1>
         <p className="mu" style={{ margin: '0 4px 10px', fontSize: 15 }}>Connect this phone once and it stays connected.</p>
         <form className="t" style={{ gap: 8, padding: 16 }} onSubmit={submit}>
-          <label htmlFor="nm" style={{ fontSize: 13, fontWeight: 500 }}>Your name</label>
-          <input id="nm" className="in" autoComplete="given-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="So entries show who added them" />
+          <span id="nm-label" style={{ fontSize: 13, fontWeight: 500 }}>Your name</span>
+          <NamePicker value={name} onChange={(picked) => { setName(picked); setProblem('') }} />
           {!sheetUrl && (<>
             <label htmlFor="lk" style={{ fontSize: 13, fontWeight: 500, paddingTop: 4 }}>Link to the sheet</label>
             <input id="lk" className="in" type="url" inputMode="url" autoComplete="off" required value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://script.google.com/…/exec" />
