@@ -1,15 +1,13 @@
 import { useRef, useState } from 'react'
 import { actions } from '../lib/store.js'
 import { BackButton, Badge, Head, Icon } from '../components/ui.jsx'
-import { exportEverything, readMoneyManagerFile, unpackHistory } from '../lib/importer.js'
+import { exportEverything, readMoneyManagerFile } from '../lib/importer.js'
 import { todayStr } from '../lib/calc.js'
 
 export default function Settings({ s }) {
   const file = useRef(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const [pasted, setPasted] = useState('')
-  const pasteMode = location.hash.includes('paste')
   const [income, setIncome] = useState(String(s.settings.monthlyIncome || ''))
   const [partner, setPartner] = useState(s.settings.withLabels?.partner || '')
   const [confirmOut, setConfirmOut] = useState(false)
@@ -139,20 +137,6 @@ export default function Settings({ s }) {
         {row('down', 'var(--sky)', 'Import from Money Manager', `${s.transactions.length} entries here now`, { onClick: () => file.current?.click(), disabled: busy })}
         {row('up', 'var(--yel)', 'Export everything to Excel', daysSince === null ? 'No backup yet' : daysSince === 0 ? 'Backed up today' : `Last backup ${daysSince} days ago`, { onClick: doExport, disabled: busy })}
         <input ref={file} type="file" accept=".xlsx,.xls,.csv" hidden onChange={onFile} />
-        {pasteMode && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12 }}>
-            <textarea aria-label="Pasted history" className="in" rows={4} value={pasted} onChange={(e) => setPasted(e.target.value)} />
-            <button className="btn" disabled={busy || !pasted} onClick={async () => {
-              setBusy(true); setMsg('')
-              try {
-                const { added, skipped } = await actions.importRows(unpackHistory(pasted))
-                setMsg(`${added} entries added${skipped ? `, ${skipped} were already here` : ''}.`)
-                setPasted('')
-              } catch { setMsg("That text couldn't be read.") }
-              setBusy(false)
-            }}>Import pasted history</button>
-          </div>
-        )}
         {msg && <span className="mu" role="status" style={{ padding: '8px 0 2px', color: 'var(--ink)' }}>{msg}</span>}
       </div>
 

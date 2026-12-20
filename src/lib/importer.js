@@ -208,24 +208,3 @@ export async function exportEverything({ transactions, categories, months }, fil
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cats), 'Categories')
   XLSX.writeFile(wb, fileName)
 }
-
-// Rows packed as short text (one line per entry), so a history can be pasted instead of uploaded.
-export function unpackHistory(text) {
-  const [head, body] = text.trim().split('\n===\n')
-  const dict = JSON.parse(head)
-  const pad = (n) => String(n).padStart(2, '0')
-  return body.split('\n').filter(Boolean).map((line) => {
-    const [d, t, f, c, s, n, amt] = line.trim().split(' ')
-    const secs = parseInt(t, 36), flag = parseInt(f, 36)
-    return {
-      date: new Date(Date.UTC(2026, 5, 1) + parseInt(d, 36) * 86400000).toISOString().slice(0, 10),
-      time: pad(Math.floor(secs / 3600)) + ':' + pad(Math.floor(secs / 60) % 60) + ':' + pad(secs % 60),
-      account: dict.a[flag >> 1],
-      category: dict.c[parseInt(c, 36)],
-      subcategory: dict.s[parseInt(s, 36)] || null,
-      note: dict.n[parseInt(n, 36)] || null,
-      amount: Number(amt),
-      type: flag & 1 ? 'Income' : 'Expense',
-    }
-  })
-}
