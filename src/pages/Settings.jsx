@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { actions } from '../lib/store.js'
 import { BackButton, Badge, Head, Icon } from '../components/ui.jsx'
 import { exportEverything, readMoneyManagerFile } from '../lib/importer.js'
 import { todayStr } from '../lib/calc.js'
+import { loadPlaces, passcode, setPasscode, usePlaces } from '../lib/places.js'
 
 export default function Settings({ s }) {
   const file = useRef(null)
@@ -14,6 +15,20 @@ export default function Settings({ s }) {
   const [showCats, setShowCats] = useState(false)
   const [newCat, setNewCat] = useState({ name: '', parentId: 'food' })
   const [confirmWipe, setConfirmWipe] = useState(false)
+  const pl = usePlaces()
+  const [placesKey, setPlacesKey] = useState('')
+  const [placesMsg, setPlacesMsg] = useState('')
+  useEffect(() => { if (s.mode !== 'local') loadPlaces() }, [s.mode])
+
+  const linkPlaces = async () => {
+    setPlacesMsg('')
+    try {
+      await setPasscode(placesKey.trim())
+      setPlacesKey('')
+    } catch (err) {
+      setPlacesMsg(err.message === 'wrong' ? "That's not the Our places passcode." : "Couldn't reach Our places. Check your connection.")
+    }
+  }
 
   const groups = s.categories.filter((c) => !c.parentId)
   const kids = s.categories.filter((c) => c.parentId)
@@ -131,6 +146,37 @@ export default function Settings({ s }) {
             onBlur={() => Number(income) !== s.settings.monthlyIncome && actions.saveSettings({ monthlyIncome: Number(income) || 0 })} />
         </div>
       </div>
+
+      {s.mode !== 'local' && (
+        <div className="t" style={{ background: 'var(--pink)', gap: 6 }}>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>Our places</span>
+          {pl.status === 'ok' || (pl.status === 'loading' && pl.places.length) ? (
+            <span className="mu" style={{ color: '#5C2338' }}>
+              Linked, {pl.places.length} places. An expense at one of them also counts as a visit there.
+              {pl.outbox.length ? ` ${pl.outbox.length} waiting to send.` : ''}
+            </span>
+          ) : pl.status === 'loading' ? (
+            <span className="mu" style={{ color: '#5C2338' }}>Checking…</span>
+          ) : pl.status === 'error' ? (
+            <>
+              <span className="mu" style={{ color: '#5C2338' }}>Couldn't reach Our places just now.</span>
+              <button className="btn small" onClick={() => loadPlaces()}>Try again</button>
+            </>
+          ) : (
+            <>
+              <span className="mu" style={{ color: '#5C2338' }}>
+                {pl.status === 'wrong' && passcode() ? 'The saved passcode no longer works. ' : ''}
+                Type the Our places passcode once, and expenses at your places will count as visits there.
+              </span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <input className="in" style={{ height: 44 }} type="password" aria-label="Our places passcode" placeholder="Passcode" value={placesKey} onChange={(e) => setPlacesKey(e.target.value)} />
+                <button className="btn small" style={{ flex: 'none' }} onClick={linkPlaces} disabled={!placesKey.trim()}>Link</button>
+              </div>
+            </>
+          )}
+          {placesMsg && <span className="mu" role="status" style={{ color: 'var(--ink)' }}>{placesMsg}</span>}
+        </div>
+      )}
 
       <div className="t" style={{ gap: 0 }}>
         <span className="h">Your data</span>

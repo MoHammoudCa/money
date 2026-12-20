@@ -3,6 +3,7 @@ import { preview } from './config.js'
 import { DEFAULT_SETTINGS } from './defaults.js'
 import { goalsFor, todayStr, ymOf } from './calc.js'
 import { rowsToData } from './importer.js'
+import { dropVisit } from './places.js'
 
 let state = {
   ready: false,
@@ -58,7 +59,10 @@ export const actions = {
     }
     return backend.putTx(tx)
   },
-  deleteTx: (id) => backend.delTx(id),
+  deleteTx(id) {
+    if (!preview) dropVisit(id)
+    return backend.delTx(id)
+  },
 
   // goals are stored per month; the first edit in a month copies what it inherited
   setGoals(ym, goals) {

@@ -58,6 +58,15 @@ Settings > Import from Money Manager takes the Excel export from the Money Manag
 
 `npm test` covers the import, the month maths and the offline queue. If a personal export and an `expected.json` sit in `src/seed/` (git-ignored), the import is also checked against those real figures.
 
+## Linked to Our places
+
+When the place you type on an expense is one of the places on the Our places site, the expense also counts as a visit there, so you don't log it twice. The add screen shows a "Count as a visit" switch for it, and a place that isn't there yet can be added from the same screen.
+
+- Both sites live on the same github.io address, so a phone already signed in to Our places in the same browser is linked straight away. Otherwise Settings > Our places asks for its passcode once.
+- The visit gets the id `m-` + the expense id. Editing the expense moves the visit; deleting the expense removes it.
+- Editing an older expense never adds a visit, and a new expense skips the visit if one was already logged on the places site for that place and day.
+- Nothing changes on the Our places side: the visits are written through its existing script.
+
 ## Not built yet
 
 Recurring items, the calendar view, tagging many entries at once, and renaming a category.

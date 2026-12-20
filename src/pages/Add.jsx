@@ -3,6 +3,8 @@ import { actions } from '../lib/store.js'
 import { back } from '../lib/route.js'
 import { Icon } from '../components/ui.jsx'
 import { monthName, shiftMonth, todayStr, topPlaces, ymOf } from '../lib/calc.js'
+import { preview } from '../lib/config.js'
+import { findPlace, guessCategory, hasVisit, loadPlaces, loggedThere, syncVisit, usePlaces } from '../lib/places.js'
 
 const TINTS = { food: '#EFECFF', transport: '#E4F0FF', outdoor: '#FFF3C4', subscriptions: '#FFE8F1', extra: '#E3F8EC', sports: '#DFF7F8', hygiene: '#EEF0F3', income: '#E3F8EC' }
 
@@ -18,6 +20,13 @@ export default function Add({ s, ix, id }) {
   const [showAll, setShowAll] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const set = (patch) => setF((cur) => ({ ...cur, ...patch }))
+
+  // Our places: an expense at one of our places also counts as a visit there
+  const pl = usePlaces()
+  useEffect(() => { if (!preview) loadPlaces() }, [])
+  // an older entry only stays linked if it already was, so editing it doesn't add a second visit
+  const [link, setLink] = useState(() => ({ on: existing ? hasVisit(existing.id) : true, newCategory: '' }))
+  const linkable = !preview && pl.status !== 'off' && pl.places.length > 0
   useEffect(() => { window.claude?.hot?.snapshot?.(() => ({ entry: { for: id || 'new', form: f } })) }, [f, id])
 
   const income = f.type === 'income'
@@ -39,11 +48,16 @@ export default function Add({ s, ix, id }) {
 
   const places = useMemo(() => {
     const typed = f.place.trim().toLowerCase()
-    return topPlaces(s.transactions.filter((t) => t.categoryId === f.categoryId), 40, 'visits')
-      .map((p) => p.place)
-      .filter((p) => !typed || (p.toLowerCase().includes(typed) && p.toLowerCase() !== typed))
-      .slice(0, 3)
-  }, [s.transactions, f.categoryId, f.place])
+    const fits = (p) => !typed || (p.toLowerCase().includes(typed) && p.toLowerCase() !== typed)
+    const mine = topPlaces(s.transactions.filter((t) => t.categoryId === f.categoryId), 40, 'visits').map((p) => p.place).filter(fits)
+    // while typing, places from Our places come first, so the name matches exactly
+    const ours = typed ? (linkable ? pl.places : []).map((p) => p.name).filter(fits) : []
+    const seen = new Set()
+    return [...ours, ...mine].filter((p) => !seen.has(p.toLowerCase()) && seen.add(p.toLowerCase())).slice(0, 3)
+  }, [s.transactions, f.categoryId, f.place, pl.places, linkable])
+
+  const matched = linkable ? findPlace(f.place) : null
+  const already = matched && !existing && loggedThere(matched.id, f.date)
 
   const group = ix.groupOf(f.categoryId)
   const catName = ix.byId[f.categoryId]?.name
@@ -53,15 +67,21 @@ export default function Add({ s, ix, id }) {
   const save = async () => {
     if (!valid) return
     const dateChanged = existing && existing.date !== f.date
-    await actions.saveTx({
+    const tx = {
       ...f,
+      id: f.id || (crypto.randomUUID ? crypto.randomUUID() : 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10)),
       amount,
       place: f.place.trim(),
       note: (f.note || '').trim(),
       with: income ? null : f.with,
       month: income ? f.month || ymOf(f.date) : ymOf(f.date),
       ts: dateChanged ? undefined : f.ts,
-    })
+    }
+    await actions.saveTx(tx)
+    if (linkable) {
+      const on = link.on && !already && (matched || link.newCategory)
+      syncVisit(tx, { on, newCategory: matched ? '' : link.newCategory }, s.user?.uid)
+    }
     back()
   }
   const remove = async () => {
@@ -144,6 +164,29 @@ export default function Add({ s, ix, id }) {
               {places.map((p) => <button key={p} type="button" className="chip soft" style={{ background: TINTS[group?.id] || '#EEF0F3' }} onClick={() => set({ place: p })}>{p}</button>)}
             </div>
           )}
+          {linkable && f.place.trim() && (matched ? (
+            already ? (
+              <span className="mu">Already logged in Our places for this day, so it won't be counted twice.</span>
+            ) : (
+              <button type="button" className={'chip soft' + (link.on ? ' on' : '')} aria-pressed={link.on} style={{ alignSelf: 'flex-start', whiteSpace: 'normal', textAlign: 'left', padding: '8px 14px', ...(link.on ? {} : { background: '#FFE8F1' }) }}
+                onClick={() => setLink({ ...link, on: !link.on })}>
+                {link.on ? '✓ ' : ''}Count as a visit to {matched.name} in Our places
+              </button>
+            )
+          ) : (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className={'chip soft' + (link.newCategory ? ' on' : '')} aria-pressed={!!link.newCategory} style={link.newCategory ? undefined : { background: '#FFE8F1' }}
+                onClick={() => setLink({ on: true, newCategory: link.newCategory ? '' : guessCategory(f.categoryId, pl.categories) })}>
+                {link.newCategory ? '✓ ' : ''}Add it to Our places
+              </button>
+              {link.newCategory && (
+                <select className="in" style={{ height: 40, width: 'auto', flex: 'none', padding: '0 8px' }} aria-label="Places category" value={link.newCategory}
+                  onChange={(e) => setLink({ ...link, newCategory: e.target.value })}>
+                  {pl.categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              )}
+            </div>
+          ))}
         </div>
 
         <div className="t" style={{ background: 'var(--pink)' }}>

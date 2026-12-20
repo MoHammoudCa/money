@@ -1,0 +1,204 @@
+// The link to "Our places", the couple's places site. An expense whose place is one of the places
+// there is also logged as a visit, so a night out is typed once.
+//
+// Both sites are served from the same address (username.github.io), so the places passcode that
+// the places site saved on this phone can be read here. Without it, Settings asks for it once.
+// The places sheet's own script does the writing: nothing here needs a change on that side.
+// A visit made from an expense has the id "m-" + the expense id, so editing or deleting the
+// expense finds the same visit again, and sending it twice changes nothing.
+
+import { useSyncExternalStore } from 'react'
+
+export const PLACES_URL = 'https://script.google.com/macros/s/AKfycbxoV-mx4Bjx1cOsiO0e_FMQMUzYKouDZt6WvA8U08JMxCWcQGAL03c2a4UgHswvFY0MmQ/exec'
+
+const THEIR_KEY = 'ourplaces.key' // saved by the places site itself
+const OUR_KEY = 'money.places.key'
+const CACHE = 'money.places.cache'
+const OUTBOX = 'money.places.outbox'
+
+const ls = {
+  get(k) { try { return localStorage.getItem(k) } catch { return null } },
+  set(k, v) { try { localStorage.setItem(k, v) } catch { /* private mode */ } },
+  del(k) { try { localStorage.removeItem(k) } catch { /* same */ } },
+}
+const json = (k, fallback) => { try { return JSON.parse(ls.get(k) || 'null') ?? fallback } catch { return fallback } }
+
+export const visitId = (txId) => 'm-' + txId
+const norm = (s) => String(s || '').trim().toLowerCase()
+
+// money's "with" tags in the places site's words
+const WITH = { partner: 'together', alone: 'solo', work: 'work', friends: 'friends', family: 'friends' }
+export const withWhoOf = (w) => WITH[w] || 'together'
+
+// a sensible places category for a new place, from the expense's category
+export function guessCategory(categoryId, names) {
+  const want = categoryId === 'food.coffee' ? 'Coffee'
+    : categoryId === 'food.desserts' ? 'Dessert'
+    : categoryId === 'outdoor.cinema' ? 'Cinema'
+    : categoryId?.startsWith('sports.') ? 'Sports'
+    : categoryId?.startsWith('food.') ? 'Food'
+    : 'Activity'
+  return names.includes(want) ? want : names[0] || want
+}
+
+const DEFAULT_CATS = ['Coffee', 'Food', 'Dessert', 'Bakery', 'Cinema', 'Activity', 'Sports', 'Outdoors']
+
+let state = {
+  status: 'off', // off: no passcode · loading · ok · error · wrong: the passcode was refused
+  ...json(CACHE, { places: [], visits: [], categories: DEFAULT_CATS }),
+  outbox: json(OUTBOX, []),
+}
+const listeners = new Set()
+const emit = (patch) => {
+  state = { ...state, ...patch }
+  listeners.forEach((l) => l())
+}
+const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l) }
+export const usePlaces = () => useSyncExternalStore(subscribe, () => state)
+
+export const passcode = () => ls.get(OUR_KEY) || ls.get(THEIR_KEY) || ''
+
+async function call(body, key = passcode()) {
+  // text/plain on purpose: Apps Script can't answer the preflight a JSON content type would trigger
+  const res = await fetch(PLACES_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...body, key }),
+  })
+  if (!res.ok) throw new Error('unreachable')
+  const data = await res.json()
+  if (data.error) throw new Error(data.error === 'wrong passcode' ? 'wrong' : data.error)
+  return data
+}
+
+const keepCache = () => ls.set(CACHE, JSON.stringify({ places: state.places, visits: state.visits, categories: state.categories }))
+
+// what the sheet holds plus what this phone hasn't sent yet
+function withOutbox(places, visits, outbox) {
+  const p = new Map(places.map((x) => [x.id, x]))
+  const v = new Map(visits.map((x) => [x.id, x]))
+  for (const op of outbox) {
+    if (op.sheet === 'places' && op.type === 'put') p.set(op.id, op.row)
+    if (op.sheet === 'places' && op.type === 'patch' && p.has(op.id)) p.set(op.id, { ...p.get(op.id), ...op.row })
+    if (op.sheet === 'visits' && op.type === 'put') v.set(op.id, op.row)
+    if (op.sheet === 'visits' && op.type === 'delete') v.delete(op.id)
+  }
+  return { places: [...p.values()], visits: [...v.values()] }
+}
+
+let loading = null
+export function loadPlaces() {
+  if (!passcode()) { emit({ status: 'off' }); return Promise.resolve() }
+  if (loading) return loading
+  if (state.status !== 'ok') emit({ status: 'loading' })
+  loading = call({ action: 'load' })
+    .then((data) => {
+      let categories = DEFAULT_CATS
+      const row = (data.config || []).find((r) => r.id === 'categories')
+      try { const list = JSON.parse(row?.value || '[]').map((c) => c.name).filter(Boolean); if (list.length) categories = list } catch { /* keep defaults */ }
+      const now = withOutbox(
+        data.places.map((p) => ({ id: p.id, name: p.name, category: p.category, status: p.status })),
+        data.visits.map((v) => ({ id: v.id, placeId: v.placeId, date: v.date, withWho: v.withWho })),
+        state.outbox,
+      )
+      emit({ status: 'ok', ...now, categories })
+      keepCache()
+      flush()
+    })
+    .catch((err) => emit({ status: err.message === 'wrong' ? 'wrong' : state.places.length ? 'ok' : 'error' }))
+    .finally(() => { loading = null })
+  return loading
+}
+
+export async function setPasscode(key) {
+  await call({ action: 'load' }, key) // throws when it's wrong
+  ls.set(OUR_KEY, key)
+  emit({ status: 'loading' })
+  return loadPlaces()
+}
+
+export function forgetPasscode() {
+  ls.del(OUR_KEY)
+  emit({ status: passcode() ? state.status : 'off' })
+}
+
+// ---- sending
+
+let sending = false
+async function flush() {
+  if (sending || !state.outbox.length || !passcode()) return
+  sending = true
+  const batch = state.outbox
+  let sent = false
+  try {
+    await call({ ops: batch.map(({ k: _k, ...op }) => op) })
+    emit({ outbox: state.outbox.filter((op) => !batch.includes(op)) })
+    ls.set(OUTBOX, JSON.stringify(state.outbox))
+    sent = true
+  } catch { /* stays in the outbox for the next try */ }
+  sending = false
+  // changes made while that batch was on its way
+  if (sent && state.outbox.length) flush()
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', flush)
+  setInterval(flush, 60000)
+}
+
+function enqueue(ops) {
+  const keys = new Set(ops.map((o) => o.k))
+  const outbox = [...state.outbox.filter((o) => !keys.has(o.k)), ...ops]
+  ls.set(OUTBOX, JSON.stringify(outbox))
+  const now = withOutbox(state.places, state.visits, ops)
+  emit({ outbox, ...now })
+  keepCache()
+  setTimeout(flush, 300)
+}
+
+// ---- what the add screen uses
+
+export const findPlace = (name) => {
+  const n = norm(name)
+  return n ? state.places.find((p) => norm(p.name) === n) || null : null
+}
+export const hasVisit = (txId) => state.visits.some((v) => v.id === visitId(txId))
+
+// a visit to this place on this day that was logged on the places site itself
+export const loggedThere = (placeId, date) => state.visits.some((v) => v.placeId === placeId && v.date === date && !String(v.id).startsWith('m-'))
+
+const newId = () => Math.random().toString(36).slice(2, 10)
+
+// called after an expense is saved. link: { on, newCategory } from the add screen
+export function syncVisit(tx, link, who) {
+  if (!passcode()) return
+  const vid = visitId(tx.id)
+  if (!link?.on || tx.type !== 'expense' || !tx.place) {
+    if (hasVisit(tx.id)) enqueue([{ k: 'v:' + vid, sheet: 'visits', type: 'delete', id: vid }])
+    return
+  }
+  const ops = []
+  let place = findPlace(tx.place)
+  if (!place) {
+    if (!link.newCategory) return
+    const id = newId()
+    place = { id, name: tx.place, category: link.newCategory, status: 'visited' }
+    ops.push({
+      k: 'p:' + id, sheet: 'places', type: 'put', id,
+      row: { ...place, area: '', phone: '', menuUrl: '', mapsUrl: '', priceLevel: 0, tags: '', orderNote: '', neverAgain: 'false', ratings: '{}', wishSource: '', addedBy: who || '', createdAt: Date.now() },
+    })
+  } else if (place.status === 'wishlist') {
+    // we went, so it's off the want-to-go list
+    ops.push({ k: 'ps:' + place.id, sheet: 'places', type: 'patch', id: place.id, row: { status: 'visited' } })
+  }
+  ops.push({
+    k: 'v:' + vid, sheet: 'visits', type: 'put', id: vid,
+    row: { id: vid, placeId: place.id, date: tx.date, withWho: withWhoOf(tx.with), note: '', createdBy: who || '' },
+  })
+  enqueue(ops)
+}
+
+export function dropVisit(txId) {
+  if (!passcode() || !hasVisit(txId)) return
+  const vid = visitId(txId)
+  enqueue([{ k: 'v:' + vid, sheet: 'visits', type: 'delete', id: vid }])
+}
