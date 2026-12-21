@@ -172,6 +172,9 @@ export default function Add({ s, ix, id }) {
               {places.map((p) => <button key={p} type="button" className="chip soft" style={{ background: TINTS[group?.id] || '#EEF0F3' }} onClick={() => set({ place: p })}>{p}</button>)}
             </div>
           )}
+          {!preview && !linkable && (pl.status === 'off' || pl.status === 'wrong') && f.place.trim() && (
+            <a className="mu" href="#/settings" style={{ textDecoration: 'underline' }}>This phone isn't linked to Our places yet, so it won't count as a visit there. Link it in Settings.</a>
+          )}
           {linkable && f.place.trim() && (matched ? (
             already ? (
               <span className="mu">Already logged in Our places for this day, so it won't be counted twice.</span>

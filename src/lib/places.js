@@ -157,10 +157,34 @@ function enqueue(ops) {
 
 // ---- what the add screen uses
 
-export const findPlace = (name) => {
-  const n = norm(name)
-  return n ? state.places.find((p) => norm(p.name) === n) || null : null
+// "Hayat Donor", "hayat doner" and "HayatDoner" all find Hayat Doner: spaces, case and
+// punctuation don't count, and a typo or two is forgiven in longer names
+const squash = (s) => norm(s).replace(/[^a-z0-9\u0600-\u06FF]/g, '')
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    prev = cur
+  }
+  return prev[b.length]
 }
+export function matchPlace(name, places) {
+  const k = squash(name)
+  if (!k) return null
+  const exact = places.find((p) => squash(p.name) === k)
+  if (exact) return exact
+  const allowed = k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0
+  let best = null
+  let bestD = allowed + 1
+  for (const p of places) {
+    const d = distance(k, squash(p.name))
+    if (d < bestD) { best = p; bestD = d }
+  }
+  return best
+}
+export const findPlace = (name) => matchPlace(name, state.places)
 export const hasVisit = (txId) => state.visits.some((v) => v.id === visitId(txId))
 
 // a visit to this place on this day that was logged on the places site itself
@@ -195,6 +219,22 @@ export function syncVisit(tx, link, who) {
     row: { id: vid, placeId: place.id, date: tx.date, withWho: withWhoOf(tx.with), note: '', createdBy: who || '' },
   })
   enqueue(ops)
+}
+
+// log older expenses as visits; skips ones already there and days already logged on the places site
+export function linkMany(txs, who) {
+  if (!passcode()) return { linked: 0, missing: txs.length }
+  let linked = 0
+  let missing = 0
+  for (const tx of txs) {
+    if (tx.type !== 'expense' || !tx.place) { missing++; continue }
+    const place = findPlace(tx.place)
+    if (!place) { missing++; continue }
+    if (hasVisit(tx.id) || loggedThere(place.id, tx.date)) continue
+    syncVisit(tx, { on: true }, who)
+    linked++
+  }
+  return { linked, missing }
 }
 
 export function dropVisit(txId) {

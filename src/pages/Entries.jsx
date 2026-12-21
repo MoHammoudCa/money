@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Head, Icon, TxRow } from '../components/ui.jsx'
 import { budgetOf, dayLabel, daysInMonth, goalsFor, money, monthName, monthsWithData, shiftMonth, sum, todayStr, whole, ymOf } from '../lib/calc.js'
 import { actions } from '../lib/store.js'
+import { linkMany, loadPlaces, usePlaces } from '../lib/places.js'
+import { preview } from '../lib/config.js'
 
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -13,6 +15,7 @@ export default function Entries({ s, ix, ym, setYm, route }) {
   const [bulkCat, setBulkCat] = useState('')
   const [confirmDel, setConfirmDel] = useState(false)
   const [note, setNote] = useState('')
+  const pl = usePlaces()
   const catId = route.query.get('cat')
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState(route.query.get('with') ? 'with:' + route.query.get('with') : 'all')
@@ -90,7 +93,7 @@ export default function Entries({ s, ix, ym, setYm, route }) {
     <div className="app">
       <Head title="Entries" right={<>
         <span className="pill" style={{ background: 'var(--lil)' }}>{everywhere ? 'All months' : monthName(ym)} · ${money(total)}</span>
-        <button className="ib" aria-label={selecting ? 'Stop selecting' : 'Select entries'} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : (setSelecting(true), setNote('')))}
+        <button className="ib" aria-label={selecting ? 'Stop selecting' : 'Select entries'} aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : (setSelecting(true), setNote(''), preview || loadPlaces()))}
           style={selecting ? { background: 'var(--ink)', color: '#fff' } : undefined}><Icon name="check" size={20} /></button>
       </>} />
 
@@ -202,6 +205,13 @@ export default function Entries({ s, ix, ym, setYm, route }) {
                   </optgroup>
                 ))}
               </select>
+              {!preview && pl.places.length > 0 && (
+                <button className="chip soft" style={{ background: 'var(--mint)' }} onClick={() => {
+                  const { linked, missing } = linkMany(s.transactions.filter((t) => chosen.has(t.id)), s.user?.uid)
+                  setNote(`${linked} ${linked === 1 ? 'visit' : 'visits'} added to Our places.` + (missing ? ` ${missing} didn't match a place there.` : '') + (chosen.size - linked - missing > 0 ? ` ${chosen.size - linked - missing} were already logged.` : ''))
+                  stopSelecting()
+                }}>Log in Our places</button>
+              )}
               <button className="chip soft" style={{ background: confirmDel ? 'var(--red)' : '#FDE2E0', color: confirmDel ? '#fff' : 'var(--red)' }}
                 onClick={async () => {
                   if (!confirmDel) return setConfirmDel(true)
