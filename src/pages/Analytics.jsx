@@ -11,8 +11,23 @@ const TABS = [['overview', 'Overview'], ['categories', 'Categories'], ['places',
 export default function Analytics({ s, ix }) {
   const [tab, setTab] = useState('overview')
   const now = ymOf(todayStr())
-  const expenses = s.transactions.filter((t) => t.type === 'expense')
-  const months = monthsWithData(expenses).slice(-7)
+  const allExpenses = s.transactions.filter((t) => t.type === 'expense')
+  const allMonths = monthsWithData(allExpenses).filter((m) => m <= now)
+
+  // the months to look at; the last seven until you pick others
+  const saved = JSON.parse(sessionStorage.getItem('money.range') || 'null')
+  const [span, setSpan] = useState(() => saved || { from: allMonths.slice(-7)[0] || now, to: now })
+  const pick = (next) => {
+    const r = next.from > next.to ? { from: next.to, to: next.from } : next
+    setSpan(r)
+    sessionStorage.setItem('money.range', JSON.stringify(r))
+  }
+  const shift = (n) => {
+    const from = allMonths[Math.max(0, allMonths.length - n)] || now
+    pick({ from, to: now })
+  }
+  const expenses = allExpenses.filter((t) => t.month >= span.from && t.month <= span.to)
+  const months = allMonths.filter((m) => m >= span.from && m <= span.to)
   const totals = months.map((m) => sum(expensesIn(expenses, m), (t) => t.amount))
   const done = months.map((m, i) => [m, totals[i]]).filter(([m, v]) => m < now && v > 0)
   const best = [...done].sort((a, b) => a[1] - b[1])[0]
@@ -31,13 +46,38 @@ export default function Analytics({ s, ix }) {
   const split = Object.entries(byWith(expenses)).sort((a, b) => (a[0] === 'none') - (b[0] === 'none') || b[1].total - a[1].total)
   const tagged = sum(split.filter(([k]) => k !== 'none'), ([, v]) => v.total)
 
-  if (!expenses.length) {
+  const picker = (
+    <div className="t" style={{ gap: 8 }}>
+      <div className="two">
+        <label className="mu" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>From
+          <select className="in" style={{ height: 44 }} value={span.from} onChange={(e) => pick({ ...span, from: e.target.value })}>
+            {allMonths.map((m) => <option key={m} value={m}>{monthName(m)} {m.slice(0, 4)}</option>)}
+          </select>
+        </label>
+        <label className="mu" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>To
+          <select className="in" style={{ height: 44 }} value={span.to} onChange={(e) => pick({ ...span, to: e.target.value })}>
+            {allMonths.map((m) => <option key={m} value={m}>{monthName(m)} {m.slice(0, 4)}</option>)}
+          </select>
+        </label>
+      </div>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {[['This month', 1], ['Last 3', 3], ['Last 6', 6], ['All', 999]].map(([label, n]) => {
+          const on = span.to === now && span.from === (allMonths[Math.max(0, allMonths.length - n)] || now)
+          return <button key={label} type="button" className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => shift(n)}>{label}</button>
+        })}
+      </div>
+    </div>
+  )
+
+  if (!allExpenses.length) {
     return <div className="app"><Head title="Analytics" /><div className="t"><span className="h" style={{ padding: 0 }}>Nothing to chart yet</span><span className="mu">Add a few entries and this page fills in.</span></div></div>
   }
 
   return (
     <div className="app">
       <Head title="Analytics" right={<span className="pill" style={{ background: 'var(--yel)' }}>{range}</span>} />
+      {picker}
+      {!expenses.length && <div className="t"><span className="mu">Nothing was spent in these months.</span></div>}
       <div className="chips">
         {TABS.map(([key, label]) => <button key={key} className={'chip' + (tab === key ? ' on' : '')} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
       </div>
