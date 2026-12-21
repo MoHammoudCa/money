@@ -51,6 +51,46 @@ export default function Month({ s, ix, ym, setYm }) {
           <a className="btn ghost" href="#/settings">Import from Money Manager</a>
         </div>
       ) : (<>
+        {income > 0 ? (() => {
+          const goal = budget ? income - budget : 0
+          const projected = p.current ? income - p.onPaceFor : income - spent
+          const short = goal - projected
+          const logged = s.transactions.some((t) => t.type === 'income' && t.month === ym)
+          return (
+            <div className="t" style={{ background: 'var(--mint)', gap: 10 }}>
+              <div className="two" style={{ gap: 12 }}>
+                <div>
+                  <span className="mu" style={{ color: '#24503A' }}>Income</span>
+                  <div className="big">${whole(income)}</div>
+                  <span className="mu" style={{ color: '#24503A' }}>{logged ? 'logged this month' : <a href="#/settings" style={{ textDecoration: 'underline' }}>from Settings</a>}</span>
+                </div>
+                <div>
+                  <span className="mu" style={{ color: '#24503A' }}>{p.current ? 'Saved so far' : 'Saved'}</span>
+                  <div className="big" style={{ color: income - spent < 0 ? 'var(--red)' : undefined }}>${whole(income - spent)}</div>
+                  <span className="mu" style={{ color: '#24503A' }}>{whole(Math.max(0, ((income - spent) / income) * 100))}% of income</span>
+                </div>
+              </div>
+              {goal > 0 && <>
+                <Bar value={Math.max(0, projected)} max={goal} colour={short > 0 ? 'var(--red)' : '#24503A'} track="#FFFFFF" />
+                <span style={{ fontSize: 13, fontWeight: 600, color: '#173826' }}>
+                  {p.current
+                    ? short > 0
+                      ? `To save the planned $${whole(goal)}, spend $${whole(short)} less than you're on pace for this month.`
+                      : `On pace to save $${whole(projected)}, which is $${whole(-short)} more than the $${whole(goal)} you planned.`
+                    : short > 0
+                      ? `Saved $${whole(short)} less than the $${whole(goal)} you planned.`
+                      : `Saved $${whole(-short)} more than the $${whole(goal)} you planned.`}
+                </span>
+              </>}
+            </div>
+          )
+        })() : (
+          <a className="t" href="#/settings" style={{ background: 'var(--mint)' }}>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Add your income</span>
+            <span className="mu" style={{ color: '#24503A' }}>Set your monthly income in Settings to see what you're saving.</span>
+          </a>
+        )}
+
         {p.current ? (
           <div className="two">
             <div className="t" style={{ background: 'var(--pink)' }}>
