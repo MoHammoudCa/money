@@ -52,6 +52,8 @@ export const DEFAULT_SETTINGS = {
   // words in an imported note that mean "with my partner", set from Settings
   partnerWords: [],
   lastExport: null,
+  // monthly items: { id, type, amount, categoryId, place, note, account, with, day, start, lastMade, stopped }
+  recurring: [],
 }
 
 // colours for the "with" tags, by position in the list above

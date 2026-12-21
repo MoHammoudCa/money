@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useStore } from './lib/store.js'
+import { actions, useStore } from './lib/store.js'
 import { useRoute } from './lib/route.js'
 import { indexCategories, todayStr, ymOf } from './lib/calc.js'
 import { Nav } from './components/ui.jsx'
@@ -19,6 +19,11 @@ export default function App() {
   const ix = useMemo(() => indexCategories(s.categories), [s.categories])
 
   useEffect(() => { window.scrollTo(0, 0) }, [route.path])
+
+  // recurring items are made once the sheet has been read, so this phone knows what the other one already made
+  const synced = s.mode === 'local' ? s.ready : Boolean(s.ready && s.sync.last)
+  const day = todayStr()
+  useEffect(() => { if (synced && s.user) actions.catchUpRecurring() }, [synced, s.user, day, s.settings.recurring?.length])
 
   if (!s.ready) return <div className="app bare"><div className="center mu" style={{ textAlign: 'center' }}>Loading</div></div>
   if (!s.user) return <Login error={s.authError} />

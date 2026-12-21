@@ -25,6 +25,8 @@ const PATHS = {
   up: <path d="M12 16V5M7 9l5-5 5 5M5 20h14" />,
   dot: <circle cx="12" cy="12" r="3" />,
   chev: <path d="M6 9l6 6 6-6" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  cal: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
   heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
 }
 
@@ -106,7 +108,7 @@ export function Nav({ active }) {
 }
 
 // One entry in a list. Shows the place if there is one, otherwise the category.
-export function TxRow({ tx, ix, labels, showDate }) {
+export function TxRow({ tx, ix, labels, showDate, selecting, selected, onToggle }) {
   const cat = ix.byId[tx.categoryId]
   const group = ix.groupOf(tx.categoryId)
   const title = tx.place || cat?.name || 'Entry'
@@ -116,13 +118,18 @@ export function TxRow({ tx, ix, labels, showDate }) {
     !tx.place && tx.note && tx.note !== title ? tx.note : null,
     showDate ? shortDay(tx.date) : tx.account,
   ].filter(Boolean).join(' · ')
+  const badge = selecting
+    ? <span className={'tick' + (selected ? ' on' : '')} aria-hidden="true">{selected && <Icon name="check" size={18} stroke={3} />}</span>
+    : <Badge icon={cat?.icon || group?.icon} colour={group?.tint || '#E4E7EC'} />
+  const Tag = selecting ? 'button' : 'a'
+  const props = selecting ? { type: 'button', onClick: onToggle, 'aria-pressed': selected } : { href: `#/edit/${tx.id}` }
   return (
-    <a className="it" href={`#/edit/${tx.id}`}>
+    <Tag className="it" {...props}>
       <span className="lead">
-        <Badge icon={cat?.icon || group?.icon} colour={group?.tint || '#E4E7EC'} />
+        {badge}
         <span className="txt">{title}<span className="mu">{meta}</span></span>
       </span>
       <span className={'amt' + (tx.type === 'income' ? ' in' : '')}>{tx.type === 'income' ? '+' : ''}{money(tx.amount)}</span>
-    </a>
+    </Tag>
   )
 }

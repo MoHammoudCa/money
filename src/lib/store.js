@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { preview } from './config.js'
 import { DEFAULT_SETTINGS } from './defaults.js'
-import { goalsFor, todayStr, ymOf } from './calc.js'
+import { dueRecurring, goalsFor, todayStr, ymOf } from './calc.js'
 import { rowsToData } from './importer.js'
 import { dropVisit } from './places.js'
 
@@ -77,6 +77,59 @@ export const actions = {
 
   saveSettings: (patch) => backend.putSettings({ ...state.settings, ...patch }),
   saveCategory: (cat) => backend.putCategory(cat),
+
+  // a new name for a category; its entries are written again so the sheet's Category column follows
+  async renameCategory(id, name) {
+    const cat = state.categories.find((c) => c.id === id)
+    if (!cat || !name.trim()) return
+    await backend.putCategory({ ...cat, name: name.trim() })
+    const isGroup = !cat.parentId
+    const touched = state.transactions.filter((t) => (isGroup ? state.categories.find((c) => c.id === t.categoryId)?.parentId === id : t.categoryId === id))
+    if (touched.length) await backend.bulk({ transactions: touched.map((t) => ({ ...t, updatedAt: Date.now() })) })
+  },
+
+  // the same change on many entries at once (who with, category, place, cash or card)
+  async updateMany(ids, patch) {
+    const pick = new Set(ids)
+    const now = Date.now()
+    const changed = state.transactions.filter((t) => pick.has(t.id)).map((t) => {
+      const next = { ...t, ...patch, updatedAt: now }
+      if (t.type === 'income') next.with = null
+      // an expense can't take an income category or the other way round
+      if (patch.categoryId && state.categories.find((c) => c.id === patch.categoryId)?.kind !== (t.type === 'income' ? 'income' : 'expense')) next.categoryId = t.categoryId
+      return next
+    })
+    if (changed.length) await backend.bulk({ transactions: changed })
+    return changed.length
+  },
+  async deleteMany(ids) {
+    for (const id of ids) await actions.deleteTx(id)
+  },
+
+  // ---- recurring items
+  addRecurring(item) {
+    const r = { id: newId().slice(0, 8), stopped: false, ...item }
+    return actions.saveSettings({ recurring: [...(state.settings.recurring || []), r] })
+  },
+  stopRecurring(id) {
+    return actions.saveSettings({ recurring: (state.settings.recurring || []).filter((r) => r.id !== id) })
+  },
+  // makes the entries recurring items owe up to today; safe to call often
+  async catchUpRecurring() {
+    const items = state.settings.recurring || []
+    const due = dueRecurring(items)
+    if (!due.length) return 0
+    const have = new Set(state.transactions.map((t) => t.id))
+    const now = Date.now()
+    const fresh = due.filter((t) => !have.has(t.id)).map((t) => ({
+      ...t, ts: Date.parse(t.date + 'T08:00:00'), createdBy: state.user?.uid || null, createdAt: now, updatedAt: now,
+    }))
+    const last = {}
+    for (const t of due) last[t.recurringId] = t.month
+    await actions.saveSettings({ recurring: items.map((r) => (last[r.id] ? { ...r, lastMade: last[r.id] } : r)) })
+    if (fresh.length) await backend.bulk({ transactions: fresh })
+    return fresh.length
+  },
 
   async importRows(rows) {
     const { transactions, newCategories } = rowsToData(rows, state.categories, { partnerWords: state.settings.partnerWords })

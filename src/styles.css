@@ -128,3 +128,19 @@ h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.5px; }
 @keyframes pop { from { transform: translateY(-6px) scale(.96); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .picker-menu { animation: none; } .picker .chev, .initial { transition: none; } }
 .picker-option[aria-selected='true'] .initial { background: #fff !important; }
+
+/* picking many entries at once */
+.tick { width: 36px; height: 36px; border-radius: 12px; border: 2px solid #B9BEC8; display: flex; align-items: center; justify-content: center; flex: none; color: #fff; }
+.tick.on { background: var(--ink); border-color: var(--ink); }
+.bulk { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(412px, calc(100% - 28px)); background: #fff; border-radius: 26px; padding: 12px; box-shadow: 0 6px 24px rgba(21, 23, 28, .18); z-index: 6; display: flex; flex-direction: column; gap: 8px; }
+.bulk .row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.bulk .row::-webkit-scrollbar { display: none; }
+
+/* calendar */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .wd { text-align: center; font-size: 11px; color: var(--mu); padding-bottom: 2px; }
+.cal button { aspect-ratio: 1 / 1.1; border: 0; border-radius: 12px; background: #F4F5F7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink); min-height: 44px; }
+.cal button small { font-size: 10px; font-weight: 500; }
+.cal button.today { box-shadow: inset 0 0 0 2px var(--ink); }
+.cal button.sel { background: var(--ink); color: #fff; }
+.cal button:disabled { background: none; color: #C4C8D0; }

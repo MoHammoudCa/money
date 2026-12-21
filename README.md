@@ -67,6 +67,11 @@ When the place you type on an expense is one of the places on the Our places sit
 - Editing an older expense never adds a visit, and a new expense skips the visit if one was already logged on the places site for that place and day.
 - Nothing changes on the Our places side: the visits are written through its existing script.
 
-## Not built yet
+## Also in the app
 
-Recurring items, the calendar view, tagging many entries at once, and renaming a category.
+- **Every month:** on a new entry, tap "Repeat every month" and the same entry is added on that day each month (subscriptions, salary). Settings > Every month lists them, with Stop. They're kept in the Settings tab of the sheet; each made entry has the id `r-<item>-<month>`, so both phones catching up at once write one row, and an entry you delete isn't made again.
+- **Calendar:** Entries > Calendar shows each day's spending, coloured against your daily budget. Tap a day to see its entries.
+- **Change many at once:** the tick button on Entries lets you pick entries and set who you were with, cash or card, move them to another category, or delete them.
+- **Rename a category:** Settings > Categories > Rename. Its entries are written again so the sheet shows the new name too.
+
+Not built yet: the calendar doesn't show income, and a monthly item can't be edited (stop it and add it again).

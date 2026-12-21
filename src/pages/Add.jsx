@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { actions } from '../lib/store.js'
 import { back } from '../lib/route.js'
 import { Icon } from '../components/ui.jsx'
-import { monthName, shiftMonth, todayStr, topPlaces, ymOf } from '../lib/calc.js'
+import { monthName, ordinal, shiftMonth, todayStr, topPlaces, ymOf } from '../lib/calc.js'
 import { preview } from '../lib/config.js'
 import { findPlace, guessCategory, hasVisit, loadPlaces, loggedThere, syncVisit, usePlaces } from '../lib/places.js'
 
@@ -18,6 +18,7 @@ export default function Add({ s, ix, id }) {
     ? { ...existing, amount: String(existing.amount) }
     : { type: 'expense', amount: '', date: todayStr(), categoryId: '', place: '', with: null, account: lastAccount, note: '', month: '' })
   const [showAll, setShowAll] = useState(false)
+  const [repeat, setRepeat] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const set = (patch) => setF((cur) => ({ ...cur, ...patch }))
 
@@ -78,6 +79,13 @@ export default function Add({ s, ix, id }) {
       ts: dateChanged ? undefined : f.ts,
     }
     await actions.saveTx(tx)
+    if (repeat && !existing) {
+      // this entry is the first one, so the item starts counting from the month after
+      await actions.addRecurring({
+        type: tx.type, amount, categoryId: tx.categoryId, place: tx.place, note: tx.note, account: tx.account, with: tx.with,
+        day: Number(tx.date.slice(8, 10)), start: tx.month, lastMade: tx.month,
+      })
+    }
     if (linkable) {
       const on = link.on && !already && (matched || link.newCategory)
       syncVisit(tx, { on, newCategory: matched ? '' : link.newCategory }, s.user?.uid)
@@ -217,6 +225,14 @@ export default function Add({ s, ix, id }) {
           <input id="nt" className="in" style={{ height: 44 }} value={f.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="Optional" />
         </div>
       </div>
+
+      {!existing ? (
+        <button type="button" className={'chip soft' + (repeat ? ' on' : '')} aria-pressed={repeat} style={{ alignSelf: 'flex-start', background: repeat ? undefined : '#fff' }} onClick={() => setRepeat(!repeat)}>
+          {repeat ? `✓ Repeats every month on the ${ordinal(Number(f.date.slice(8, 10)))}` : 'Repeat every month'}
+        </button>
+      ) : existing.source === 'recurring' && (
+        <span className="mu" style={{ padding: '0 6px' }}>Made by a monthly item. You can stop it in Settings.</span>
+      )}
 
       <div className="stack" style={{ marginTop: 'auto', paddingTop: 6 }}>
         <button className="btn" disabled={!valid} onClick={save}>{existing ? 'Save changes' : income ? 'Save income' : 'Save expense'}</button>

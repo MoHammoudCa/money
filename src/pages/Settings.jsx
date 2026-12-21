@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { actions } from '../lib/store.js'
 import { BackButton, Badge, Head, Icon } from '../components/ui.jsx'
 import { exportEverything, readMoneyManagerFile } from '../lib/importer.js'
-import { todayStr } from '../lib/calc.js'
+import { money, ordinal, todayStr } from '../lib/calc.js'
 import { loadPlaces, passcode, setPasscode, usePlaces } from '../lib/places.js'
 
 export default function Settings({ s }) {
@@ -15,6 +15,9 @@ export default function Settings({ s }) {
   const [showCats, setShowCats] = useState(false)
   const [newCat, setNewCat] = useState({ name: '', parentId: 'food' })
   const [confirmWipe, setConfirmWipe] = useState(false)
+  const [rename, setRename] = useState({ id: '', name: '' })
+  const [stopping, setStopping] = useState('')
+  const recurring = s.settings.recurring || []
   const pl = usePlaces()
   const [placesKey, setPlacesKey] = useState('')
   const [placesMsg, setPlacesMsg] = useState('')
@@ -122,6 +125,23 @@ export default function Settings({ s }) {
               </div>
             ))}
             <span className="mu">Tap a category to hide it. Its history stays.</span>
+            <div className="mu" style={{ paddingTop: 6 }}>Rename</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <select className="in" style={{ height: 44, width: 140, flex: 'none', padding: '0 8px' }} aria-label="Category to rename" value={rename.id}
+                onChange={(e) => setRename({ id: e.target.value, name: s.categories.find((c) => c.id === e.target.value)?.name || '' })}>
+                <option value="">Pick one</option>
+                {groups.map((g) => (
+                  <optgroup key={g.id} label={g.name}>
+                    <option value={g.id}>{g.name} (whole group)</option>
+                    {kids.filter((c) => c.parentId === g.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+              <input className="in" style={{ height: 44 }} aria-label="New name" placeholder="New name" value={rename.name} disabled={!rename.id} onChange={(e) => setRename({ ...rename, name: e.target.value })} />
+            </div>
+            <button className="btn small" disabled={!rename.id || !rename.name.trim() || rename.name.trim() === s.categories.find((c) => c.id === rename.id)?.name}
+              onClick={async () => { await actions.renameCategory(rename.id, rename.name); setMsg(`Renamed to ${rename.name.trim()}.`); setRename({ id: '', name: '' }) }}>Rename</button>
+            <div className="mu" style={{ paddingTop: 6 }}>Add one</div>
             <div style={{ display: 'flex', gap: 6 }}>
               <input className="in" style={{ height: 44 }} aria-label="New category name" placeholder="New category" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} />
               <select className="in" style={{ height: 44, width: 130, flex: 'none', padding: '0 8px' }} aria-label="Group" value={newCat.parentId} onChange={(e) => setNewCat({ ...newCat, parentId: e.target.value })}>
@@ -177,6 +197,25 @@ export default function Settings({ s }) {
           {placesMsg && <span className="mu" role="status" style={{ color: 'var(--ink)' }}>{placesMsg}</span>}
         </div>
       )}
+
+      <div className="t" style={{ gap: 0 }}>
+        <span className="h">Every month</span>
+        {recurring.length === 0 && <span className="mu" style={{ paddingBottom: 6 }}>Nothing repeats yet. When you add an entry, tap "Repeat every month" and it's added for you each month, like a subscription or your salary.</span>}
+        {recurring.map((r) => {
+          const cat = s.categories.find((c) => c.id === r.categoryId)
+          return (
+            <div className="it" key={r.id}>
+              <span className="lead"><Badge icon="repeat" colour={r.type === 'income' ? 'var(--mint)' : 'var(--pink)'} />
+                <span className="txt">{r.place || cat?.name || 'Entry'}<span className="mu">{r.type === 'income' ? '+' : ''}${money(r.amount)} on the {ordinal(r.day)} · {r.account}</span></span>
+              </span>
+              <button className="chip soft" style={{ background: stopping === r.id ? 'var(--red)' : '#EEF0F3', color: stopping === r.id ? '#fff' : 'var(--ink)' }}
+                onClick={() => (stopping === r.id ? (actions.stopRecurring(r.id), setStopping('')) : setStopping(r.id))}>
+                {stopping === r.id ? 'Tap to stop' : 'Stop'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
 
       <div className="t" style={{ gap: 0 }}>
         <span className="h">Your data</span>

@@ -78,6 +78,18 @@ assert.equal(resolveCategory({ categoryId: 'food.coffee', category: 'whatever' }
 
 const seedDir = new URL('../src/seed/', import.meta.url)
 const have = (f) => fs.existsSync(new URL(f, seedDir))
+// recurring items
+{
+  const r = { id: 'x', type: 'expense', amount: 20, categoryId: 'subscriptions', day: 31, start: '2026-10', lastMade: null }
+  const due = c.dueRecurring([r], '2026-12-20')
+  assert.deepEqual(due.map((t) => t.date), ['2026-10-31', '2026-11-30'])
+  assert.equal(due[0].id, 'r-x-2026-10')
+  assert.deepEqual(c.dueRecurring([{ ...r, lastMade: '2026-11' }], '2026-12-31').map((t) => t.date), ['2026-12-31'])
+  assert.equal(c.dueRecurring([{ ...r, stopped: true }], '2026-12-31').length, 0)
+  assert.equal(c.dueRecurring([{ ...r, day: 5, start: '2027-01' }], '2026-12-31').length, 0)
+}
+console.log('recurring checks passed')
+
 if (!have('rows.json') || !have('expected.json')) { console.log('all checks passed (no personal export to compare against)'); process.exit(0) }
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, seedDir)))
@@ -90,3 +102,4 @@ for (const [ym, total] of Object.entries(expected.spent)) assert.equal(c.sum(c.e
 for (const [ym, total] of Object.entries(expected.income)) assert.equal(c.incomeIn(real.transactions, ym, realIx.byId), total, 'income ' + ym)
 if (setup.goals) for (const key of Object.keys(setup.goals)) assert.ok(realIx.byId[key], 'goal points at a real category: ' + key)
 console.log('all checks passed, including', expected.rows, 'rows of the personal export')
+

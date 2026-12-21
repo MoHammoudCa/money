@@ -151,3 +151,30 @@ export function byWith(txs) {
   }
   return out
 }
+
+// ---- recurring items
+
+// The entries a recurring item still owes, up to today. Each item remembers the last month it made
+// (lastMade), so an entry you delete isn't brought back. The id is fixed per item and month, so two
+// phones that both catch up at the same time write the same row instead of two.
+export function dueRecurring(items, today = todayStr()) {
+  const out = []
+  const nowYm = ymOf(today)
+  for (const r of items || []) {
+    if (r.stopped) continue
+    let ym = r.lastMade ? shiftMonth(r.lastMade, 1) : r.start
+    while (ym <= nowYm) {
+      const day = Math.min(r.day, daysInMonth(ym))
+      const date = `${ym}-${pad(day)}`
+      if (date > today) break
+      out.push({
+        id: `r-${r.id}-${ym}`, recurringId: r.id, type: r.type, amount: r.amount, categoryId: r.categoryId,
+        place: r.place || '', note: r.note || '', account: r.account, with: r.with || null, date, month: ym, source: 'recurring',
+      })
+      ym = shiftMonth(ym, 1)
+    }
+  }
+  return out
+}
+
+export const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th')
