@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Badge, Bar, Columns, Dot, Head, Segments } from '../components/ui.jsx'
+import { Badge, Bar, Columns, Dot, Head, Icon, Segments } from '../components/ui.jsx'
 import { withColour } from '../lib/defaults.js'
+import MonthStats from './MonthStats.jsx'
 import {
-  average, budgetOf, byWith, expensesIn, goalsFor, money, monthName, monthShort, monthsWithData, sum, todayStr, topPlaces, totalsByCategory, totalsByGroup, whole, ymOf,
+  average, budgetOf, byWith, shiftMonth, expensesIn, goalsFor, money, monthName, monthShort, monthsWithData, sum, todayStr, topPlaces, totalsByCategory, totalsByGroup, whole, ymOf,
 } from '../lib/calc.js'
 
 const RANK = ['var(--lil)', 'var(--pink)', 'var(--yel)']
@@ -14,9 +15,9 @@ export default function Analytics({ s, ix }) {
   const allExpenses = s.transactions.filter((t) => t.type === 'expense')
   const allMonths = monthsWithData(allExpenses).filter((m) => m <= now)
 
-  // the months to look at; the last seven until you pick others
+  // the months to look at; this month until you pick others
   const saved = JSON.parse(sessionStorage.getItem('money.range') || 'null')
-  const [span, setSpan] = useState(() => saved || { from: allMonths.slice(-7)[0] || now, to: now })
+  const [span, setSpan] = useState(() => saved || { from: now, to: now })
   const pick = (next) => {
     const r = next.from > next.to ? { from: next.to, to: next.from } : next
     setSpan(r)
@@ -26,13 +27,14 @@ export default function Analytics({ s, ix }) {
     const from = allMonths[Math.max(0, allMonths.length - n)] || now
     pick({ from, to: now })
   }
+  const single = span.from === span.to
   const expenses = allExpenses.filter((t) => t.month >= span.from && t.month <= span.to)
   const months = allMonths.filter((m) => m >= span.from && m <= span.to)
   const totals = months.map((m) => sum(expensesIn(expenses, m), (t) => t.amount))
   const done = months.map((m, i) => [m, totals[i]]).filter(([m, v]) => m < now && v > 0)
   const best = [...done].sort((a, b) => a[1] - b[1])[0]
   const budget = budgetOf(goalsFor(s.months, now))
-  const range = months.length ? `${monthShort(months[0])} to ${monthShort(months[months.length - 1])}` : 'No data yet'
+  const range = single ? `${monthName(span.from)} ${span.from.slice(0, 4)}` : months.length ? `${monthShort(months[0])} to ${monthShort(months[months.length - 1])}` : 'No data yet'
   const fullMonths = Math.max(1, done.length)
 
   const groups = Object.entries(totalsByGroup(expenses, ix.groupOf)).sort((a, b) => b[1] - a[1])
@@ -60,6 +62,13 @@ export default function Analytics({ s, ix }) {
           </select>
         </label>
       </div>
+      {span.from === span.to && (
+        <div className="hrow" style={{ alignItems: 'center' }}>
+          <button className="ib" style={{ background: '#F4F5F7' }} aria-label="Month before" disabled={span.from <= allMonths[0]} onClick={() => { const m = shiftMonth(span.from, -1); pick({ from: m, to: m }) }}><Icon name="back" size={18} /></button>
+          <span style={{ fontSize: 15, fontWeight: 600 }}>{monthName(span.from)} {span.from.slice(0, 4)}</span>
+          <button className="ib" style={{ background: '#F4F5F7' }} aria-label="Month after" disabled={span.from >= now} onClick={() => { const m = shiftMonth(span.from, 1); pick({ from: m, to: m }) }}><Icon name="right" size={18} /></button>
+        </div>
+      )}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {[['This month', 1], ['Last 3', 3], ['Last 6', 6], ['All', 999]].map(([label, n]) => {
           const on = span.to === now && span.from === (allMonths[Math.max(0, allMonths.length - n)] || now)
@@ -82,7 +91,9 @@ export default function Analytics({ s, ix }) {
         {TABS.map(([key, label]) => <button key={key} className={'chip' + (tab === key ? ' on' : '')} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
       </div>
 
-      {tab === 'overview' && (<>
+      {tab === 'overview' && span.from === span.to && <MonthStats s={s} ix={ix} ym={span.from} />}
+
+      {tab === 'overview' && span.from !== span.to && (<>
         <div className="t">
           <div className="hrow"><span className="h">Spent per month</span>{budget > 0 && <span className="mu">dashed line is ${whole(budget)}</span>}</div>
           <Columns values={totals} labels={months.map(monthShort)} goal={budget} height={96} base="var(--lil-d)" light="var(--lil)" lightLast={months[months.length - 1] === now}
@@ -118,14 +129,14 @@ export default function Analytics({ s, ix }) {
 
       {tab === 'categories' && (
         <div className="t" style={{ gap: 0 }}>
-          <div className="hrow"><span className="h">Every category</span><span className="mu">total · a month</span></div>
+          <div className="hrow"><span className="h">Every category</span><span className="mu">{single ? 'total' : 'total · a month'}</span></div>
           {cats.map(([id, total]) => (
             <a className="it" key={id} href={`#/cat/${id}`}>
               <span className="lead">
                 <Badge icon={ix.byId[id]?.icon || ix.groupOf(id)?.icon} colour={ix.groupOf(id)?.tint || '#E4E7EC'} />
                 <span className="txt">{ix.byId[id]?.name || id}<span className="mu">{ix.groupOf(id)?.name}</span></span>
               </span>
-              <span className="amt" style={{ textAlign: 'right' }}>{money(total)}<span className="mu" style={{ display: 'block', fontWeight: 400 }}>{whole(total / fullMonths)} a month</span></span>
+              <span className="amt" style={{ textAlign: 'right' }}>{money(total)}{!single && <span className="mu" style={{ display: 'block', fontWeight: 400 }}>{whole(total / fullMonths)} a month</span>}</span>
             </a>
           ))}
         </div>
@@ -156,11 +167,11 @@ export default function Analytics({ s, ix }) {
             </div>
           ))}
         </div>
-        <div className="t" style={{ background: 'var(--yel)', gap: 8 }}>
+        {tagged < all * 0.98 && <div className="t" style={{ background: 'var(--yel)', gap: 8 }}>
           <span style={{ fontSize: 14, fontWeight: 600 }}>{whole((tagged / all) * 100)}% of your spending has a tag</span>
           <span className="mu" style={{ color: '#5A4A00' }}>Entries from Money Manager only got one when the note said it. Tag the rest and this page becomes useful.</span>
           <a className="btn small" href="#/entries?with=none">Go through the untagged ones</a>
-        </div>
+        </div>}
       </>)}
     </div>
   )
