@@ -27,7 +27,7 @@ export const visitId = (txId) => 'm-' + txId
 const norm = (s) => String(s || '').trim().toLowerCase()
 
 // money's "with" tags in the places site's words
-const WITH = { partner: 'together', alone: 'solo', work: 'work', friends: 'friends', family: 'friends' }
+const WITH = { partner: 'together', alone: 'solo', work: 'work', friends: 'friends', family: 'family' }
 export const withWhoOf = (w) => WITH[w] || 'together'
 
 // a sensible places category for a new place, from the expense's category
@@ -81,6 +81,7 @@ function withOutbox(places, visits, outbox) {
     if (op.sheet === 'places' && op.type === 'put') p.set(op.id, op.row)
     if (op.sheet === 'places' && op.type === 'patch' && p.has(op.id)) p.set(op.id, { ...p.get(op.id), ...op.row })
     if (op.sheet === 'visits' && op.type === 'put') v.set(op.id, op.row)
+    if (op.sheet === 'visits' && op.type === 'patch' && v.has(op.id)) v.set(op.id, { ...v.get(op.id), ...op.row })
     if (op.sheet === 'visits' && op.type === 'delete') v.delete(op.id)
   }
   return { places: [...p.values()], visits: [...v.values()] }
@@ -250,6 +251,28 @@ export function linkMany(txs, who) {
     linked++
   }
   return { linked, missing }
+}
+
+// Once per tag rule: a visit on Our places takes the who-with tag of the matching expense
+// (same place, same day), so fixing tags here fixes them there too.
+const RETAGGED = 'money.places.retagged'
+export function retagVisits(txs, rule) {
+  if (!passcode() || state.status !== 'ok' || Number(ls.get(RETAGGED)) >= rule) return 0
+  const ops = []
+  for (const tx of txs) {
+    if (tx.type !== 'expense' || !tx.place) continue
+    const place = findPlace(tx.place)
+    if (!place) continue
+    const want = withWhoOf(tx.with)
+    const mine = state.visits.find((v) => v.id === visitId(tx.id))
+    const sameDay = state.visits.filter((v) => v.placeId === place.id && v.date === tx.date)
+    // only touch a visit when it's clearly this one: ours, or the only one that day
+    const v = mine || (sameDay.length === 1 ? sameDay[0] : null)
+    if (v && v.withWho !== want) ops.push({ k: 'vw:' + v.id, sheet: 'visits', type: 'patch', id: v.id, row: { withWho: want } })
+  }
+  if (ops.length) enqueue(ops)
+  ls.set(RETAGGED, String(rule))
+  return ops.length
 }
 
 export function dropVisit(txId) {

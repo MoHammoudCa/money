@@ -109,7 +109,7 @@ export const actions = {
   // Once: every expense gets its who-with tag from the rule (alone or work if the note says so,
   // otherwise together). An entry added in this app with a tag picked by hand keeps that tag.
   async applyWithRule() {
-    if (state.settings.withRule >= 2) return 0
+    if (state.settings.withRule >= 3) return 0
     const now = Date.now()
     const changed = []
     for (const t of state.transactions) {
@@ -119,7 +119,7 @@ export const actions = {
       if (w !== t.with) changed.push({ ...t, with: w, updatedAt: now })
     }
     if (changed.length) await backend.bulk({ transactions: changed })
-    await actions.saveSettings({ withRule: 2 })
+    await actions.saveSettings({ withRule: 3 })
     return changed.length
   },
 
