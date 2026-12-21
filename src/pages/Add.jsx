@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { actions } from '../lib/store.js'
 import { back } from '../lib/route.js'
 import { Icon } from '../components/ui.jsx'
@@ -21,6 +21,39 @@ export default function Add({ s, ix, id }) {
   const [repeat, setRepeat] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const set = (patch) => setF((cur) => ({ ...cur, ...patch }))
+  const amtRef = useRef(null)
+  const placeRef = useRef(null)
+  const noteRef = useRef(null)
+  // what you've picked yourself isn't overwritten by a guess
+  const [touched, setTouched] = useState({})
+  const touch = (k) => setTouched((t) => ({ ...t, [k]: true }))
+
+  // the keyboard opens on the amount straight away (the + button already focused a stand-in field,
+  // which is what lets iPhones open the keyboard without a second tap)
+  useEffect(() => {
+    if (existing) return
+    const el = amtRef.current
+    el?.focus({ preventScroll: true })
+    document.getElementById('kbd-proxy')?.blur?.()
+    el?.focus({ preventScroll: true })
+  }, [])
+
+  // last time at this place: its category, who with and how it was paid
+  const lastAt = (name) => {
+    const k = name.trim().toLowerCase()
+    if (!k) return null
+    return [...s.transactions].filter((t) => t.type === 'expense' && t.place.trim().toLowerCase() === k).sort((a, b) => b.ts - a.ts)[0] || null
+  }
+  const fillFromPlace = (name) => {
+    const last = lastAt(name)
+    if (!last || existing) return
+    setF((cur) => ({
+      ...cur,
+      categoryId: cur.categoryId || last.categoryId,
+      with: touched.with ? cur.with : last.with || cur.with,
+      account: touched.account ? cur.account : last.account || cur.account,
+    }))
+  }
 
   // Our places: an expense at one of our places also counts as a visit there
   const pl = usePlaces()
@@ -104,7 +137,11 @@ export default function Add({ s, ix, id }) {
     return (
       <button key={c.id} type="button" className={'chip ' + (on ? 'sel' : 'soft')} aria-pressed={on}
         style={{ background: on ? ix.groupOf(c.id)?.tint || tint : tint }}
-        onClick={() => set({ categoryId: c.id })}>{c.name}</button>
+        onClick={() => {
+          set({ categoryId: c.id })
+          // amount and category done: on to the place (an income has none)
+          if (!existing && !income && !f.place && f.amount) setTimeout(() => placeRef.current?.focus(), 50)
+        }}>{c.name}</button>
     )
   }
 
@@ -130,7 +167,9 @@ export default function Add({ s, ix, id }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: 1 }}>
           <label htmlFor="amt" className="mu" style={{ color: '#3D3A5C' }}>Amount{catName ? ' · ' + catName : ''}</label>
           <div className="amount"><span>$</span>
-            <input id="amt" inputMode="decimal" autoFocus={!existing} placeholder="0.00" value={f.amount} onChange={(e) => set({ amount: e.target.value.replace(/[^0-9.,]/g, '') })} />
+            <input id="amt" ref={amtRef} inputMode="decimal" enterKeyHint="next" autoFocus={!existing} placeholder="0.00" value={f.amount}
+              onChange={(e) => set({ amount: e.target.value.replace(/[^0-9.,]/g, '') })}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); (f.categoryId && !income ? placeRef.current : null)?.focus() || e.currentTarget.blur() } }} />
           </div>
         </div>
         <input type="date" className="datebtn" aria-label="Date" value={f.date} max={shiftMonth(ymOf(todayStr()), 1) + '-28'} onChange={(e) => e.target.value && set({ date: e.target.value })} />
@@ -166,13 +205,17 @@ export default function Add({ s, ix, id }) {
       ) : (<>
         <div className="t" style={{ gap: 8 }}>
           <label htmlFor="pl" className="h" style={{ padding: 0 }}>Place</label>
-          <input id="pl" className="in" value={f.place} onChange={(e) => set({ place: e.target.value })} placeholder="Where was it?" autoComplete="off" />
+          <input id="pl" ref={placeRef} className="in" value={f.place} onChange={(e) => set({ place: e.target.value })} placeholder="Where was it?" autoComplete="off"
+            enterKeyHint="next" autoCapitalize="words"
+            onBlur={(e) => fillFromPlace(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); noteRef.current?.focus() } }} />
           {places.length > 0 && (
             <div className="chips" style={{ margin: 0, padding: 0 }}>
               {places.map((p) => <button key={p} type="button" className="chip soft" style={{ background: TINTS[group?.id] || '#EEF0F3' }} onClick={() => {
                 // picking one of our places after typing something else teaches that spelling
                 if (linkable && f.place.trim()) learnAlias(f.place, findPlace(p))
                 set({ place: p })
+                fillFromPlace(p)
               }}>{p}</button>)}
             </div>
           )}
@@ -208,7 +251,7 @@ export default function Add({ s, ix, id }) {
           <span className="h">With</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {s.settings.withOptions.map((w) => (
-              <button key={w} type="button" className={'chip soft' + (f.with === w ? ' on' : '')} aria-pressed={f.with === w} onClick={() => set({ with: f.with === w ? null : w })}>
+              <button key={w} type="button" className={'chip soft' + (f.with === w ? ' on' : '')} aria-pressed={f.with === w} onClick={() => { touch('with'); set({ with: f.with === w ? null : w }) }}>
                 {s.settings.withLabels[w] || w}
               </button>
             ))}
@@ -221,7 +264,7 @@ export default function Add({ s, ix, id }) {
           <span className="h">{income ? 'Received in' : 'Paid with'}</span>
           <div style={{ display: 'flex', gap: 6 }}>
             {['cash', 'card'].map((a) => (
-              <button key={a} type="button" className={'chip soft' + (f.account === a ? ' on' : '')} style={{ flex: 1, padding: 0 }} aria-pressed={f.account === a} onClick={() => set({ account: a })}>
+              <button key={a} type="button" className={'chip soft' + (f.account === a ? ' on' : '')} style={{ flex: 1, padding: 0 }} aria-pressed={f.account === a} onClick={() => { touch('account'); set({ account: a }) }}>
                 {a === 'cash' ? 'Cash' : 'Card'}
               </button>
             ))}
@@ -229,7 +272,8 @@ export default function Add({ s, ix, id }) {
         </div>
         <div className="t" style={{ gap: 8 }}>
           <label htmlFor="nt" className="h" style={{ padding: 0 }}>Note</label>
-          <input id="nt" className="in" style={{ height: 44 }} value={f.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="Optional" />
+          <input id="nt" ref={noteRef} className="in" style={{ height: 44 }} value={f.note || ''} onChange={(e) => set({ note: e.target.value })} placeholder="Optional"
+            enterKeyHint={valid ? 'done' : 'next'} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (valid) save(); else e.currentTarget.blur() } }} />
         </div>
       </div>
 

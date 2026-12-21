@@ -100,7 +100,8 @@ export function Nav({ active }) {
     <nav className="nav" aria-label="Main">
       {item('month', '#/', 'Month', 'home')}
       {item('entries', '#/entries', 'Entries', 'list')}
-      <a className="plus" href="#/add" aria-label="Add an entry"><Icon name="plus" size={24} stroke={2.5} /></a>
+      {/* focusing a stand-in field during the tap lets iPhones open the keyboard for the amount */}
+      <a className="plus" href="#/add" aria-label="Add an entry" onClick={() => document.getElementById('kbd-proxy')?.focus()}><Icon name="plus" size={24} stroke={2.5} /></a>
       {item('analytics', '#/analytics', 'Analytics', 'chart')}
       {item('goals', '#/goals', 'Goals', 'target')}
     </nav>

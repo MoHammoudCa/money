@@ -13,6 +13,8 @@
 <meta name="claude:search" content="A monthly budget tracker for two people. Log expenses, set a goal for each category, and see how the month is going with totals and charts. Rounded pastel tiles in a bento layout, sized for a phone. Also called an expense tracker or budgeting app.">
 </head>
 <body>
+    <!-- stays outside the app so it survives the page change; see the + button in src/components/ui.jsx -->
+    <input id="kbd-proxy" inputmode="decimal" aria-hidden="true" tabindex="-1" style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none" />
 <div id="root"></div>
 <script type="module" src="/src/main.jsx"></script>
 </body>
