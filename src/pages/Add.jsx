@@ -4,7 +4,7 @@ import { back } from '../lib/route.js'
 import { Icon } from '../components/ui.jsx'
 import { monthName, ordinal, shiftMonth, todayStr, topPlaces, ymOf } from '../lib/calc.js'
 import { preview } from '../lib/config.js'
-import { findPlace, guessCategory, hasVisit, loadPlaces, loggedThere, syncVisit, usePlaces } from '../lib/places.js'
+import { findPlace, guessCategory, learnAlias, hasVisit, loadPlaces, loggedThere, syncVisit, usePlaces } from '../lib/places.js'
 
 const TINTS = { food: '#EFECFF', transport: '#E4F0FF', outdoor: '#FFF3C4', subscriptions: '#FFE8F1', extra: '#E3F8EC', sports: '#DFF7F8', hygiene: '#EEF0F3', income: '#E3F8EC' }
 
@@ -169,7 +169,11 @@ export default function Add({ s, ix, id }) {
           <input id="pl" className="in" value={f.place} onChange={(e) => set({ place: e.target.value })} placeholder="Where was it?" autoComplete="off" />
           {places.length > 0 && (
             <div className="chips" style={{ margin: 0, padding: 0 }}>
-              {places.map((p) => <button key={p} type="button" className="chip soft" style={{ background: TINTS[group?.id] || '#EEF0F3' }} onClick={() => set({ place: p })}>{p}</button>)}
+              {places.map((p) => <button key={p} type="button" className="chip soft" style={{ background: TINTS[group?.id] || '#EEF0F3' }} onClick={() => {
+                // picking one of our places after typing something else teaches that spelling
+                if (linkable && f.place.trim()) learnAlias(f.place, findPlace(p))
+                set({ place: p })
+              }}>{p}</button>)}
             </div>
           )}
           {!preview && !linkable && (pl.status === 'off' || pl.status === 'wrong') && f.place.trim() && (

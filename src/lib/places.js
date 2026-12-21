@@ -170,11 +170,26 @@ function distance(a, b) {
   }
   return prev[b.length]
 }
-export function matchPlace(name, places) {
+// spellings you've fixed before ("hayat" → Hayat Doner), kept on this phone
+const ALIASES = 'money.places.aliases'
+export function learnAlias(typed, place) {
+  const k = squash(typed)
+  if (!k || !place || k === squash(place.name)) return
+  ls.set(ALIASES, JSON.stringify({ ...json(ALIASES, {}), [k]: place.id }))
+}
+
+export function matchPlace(name, places, aliases = json(ALIASES, {})) {
   const k = squash(name)
   if (!k) return null
   const exact = places.find((p) => squash(p.name) === k)
   if (exact) return exact
+  const known = aliases[k] && places.find((p) => p.id === aliases[k])
+  if (known) return known
+  // the start of a name, when only one place starts that way ("hayat", "upper")
+  if (k.length >= 4) {
+    const starts = places.filter((p) => squash(p.name).startsWith(k))
+    if (starts.length === 1) return starts[0]
+  }
   const allowed = k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0
   let best = null
   let bestD = allowed + 1
