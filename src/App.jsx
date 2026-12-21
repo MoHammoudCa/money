@@ -26,11 +26,11 @@ export default function App() {
   const synced = s.mode === 'local' ? s.ready : Boolean(s.ready && s.sync.last)
   const day = todayStr()
   useEffect(() => { if (synced && s.user) actions.catchUpRecurring() }, [synced, s.user, day, s.settings.recurring?.length])
-  useEffect(() => { if (synced && s.user && !(s.settings.withRule >= 3)) actions.applyWithRule() }, [synced, s.user, s.settings.withRule])
+  useEffect(() => { if (synced && s.user && !(s.settings.withRule >= 4)) actions.applyWithRule() }, [synced, s.user, s.settings.withRule])
   // then the same tags on Our places' visits, once the places list is in
   const pl = usePlaces()
   useEffect(() => {
-    if (!preview && synced && s.settings.withRule >= 3 && pl.status === 'ok') retagVisits(s.transactions, 3)
+    if (!preview && synced && s.settings.withRule >= 4 && pl.status === 'ok') retagVisits(s.transactions, 4)
     else if (!preview && synced && pl.status === 'off' && passcode()) loadPlaces()
   }, [synced, s.settings.withRule, pl.status])
 

@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS = {
   lastExport: null,
   // monthly items: { id, type, amount, categoryId, place, note, account, with, day, start, lastMade, stopped }
   recurring: [],
-  // 3: who-with tags redone with the alone / work / family / friends / otherwise together rule
+  // 4: who-with tags redone with the alone / work / family / friends / otherwise together rule
   withRule: 0,
 }
 

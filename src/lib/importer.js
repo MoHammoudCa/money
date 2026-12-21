@@ -16,13 +16,13 @@ const GROUPS = {
 }
 
 // Who a purchase was with. Our rule: a note that says alone (lahalo, lahlo, la7alo...) is just me,
-// so is anything at work (sheghel, she8l); family and friends when the note says so;
+// so is anything at work (sheghel, she8l); family (fam, "the boys") and friends (shabeb) when the note says so;
 // everything else is the two of us. "Home Alone" is a film, not a night alone.
 const WITH_RULES = [
   ['alone', /\bla[h7]a?l[oa]\b|(?<!home )\balone\b|\bwa7di\b|\bwahdi\b/i],
   ['work', /sheghel|she8l|sh8l|\bat work\b|\bwork\b/i],
-  ['family', /\bfam(ily)?\b|3ayle|\bahl\b/i],
-  ['friends', /shabeb|the boys|friends/i],
+  ['family', /\bfam(ily)?\b|3ayle|\bahl\b|the boys/i],
+  ['friends', /shabeb|شباب|friends/i],
 ]
 const WITH_WORDS = /\b(bel|bl|with|w)\s+(sheghel|she8l|fam(ily)?|the boys)\b|\bla[h7]a?l[oa]\b|\bsheghel\b|\bshe8l\b|\bfamily$/gi
 
