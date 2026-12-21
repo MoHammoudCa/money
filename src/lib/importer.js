@@ -15,14 +15,13 @@ const GROUPS = {
   'hygiene': 'hygiene',
 }
 
-// Arabizi and English ways of saying who a purchase was with
+// Who a purchase was with. Our rule: a note that says alone (lahalo, lahlo, la7alo...) is just me,
+// so is anything at work (sheghel, she8l); everything else is the two of us.
 const WITH_RULES = [
-  ['alone', /\blahal[oa]\b|\balone\b/i],
-  ['work', /sheghel|she8l|\bat work\b/i],
-  ['family', /\bfam(ily)?\b|3ayle/i],
-  ['friends', /shabeb|the boys|friends/i],
+  ['alone', /\bla[h7]a?l[oa]\b|\balone\b|\bwa7di\b|\bwahdi\b/i],
+  ['work', /sheghel|she8l|sh8l|\bat work\b|\bwork\b/i],
 ]
-const WITH_WORDS = /\b(bel|bl|with|w)\s+(sheghel|she8l|fam(ily)?|the boys)\b|\blahal[oa]\b|\bsheghel\b|\bshe8l\b|\bfamily$/gi
+const WITH_WORDS = /\b(bel|bl|with|w)\s+(sheghel|she8l|fam(ily)?|the boys)\b|\bla[h7]a?l[oa]\b|\bsheghel\b|\bshe8l\b|\bfamily$/gi
 
 const clean = (s) => String(s ?? '').replace(/[^\p{L}\p{N}\s/&'.,+-]/gu, '').replace(/\s+/g, ' ').trim()
 // category names come with emoji that some readers turn into stray characters, so keep plain letters only
@@ -41,12 +40,10 @@ function hash(str) {
 }
 
 const wordList = (words) => (words || []).map((w) => w.trim().toLowerCase()).filter(Boolean)
-const hasWord = (note, w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[^a-z0-9]/g, '')}([^a-z0-9]|$)`, 'i').test(note)
 
 export function withFromNote(note, partnerWords = []) {
   for (const [tag, re] of WITH_RULES) if (re.test(note)) return tag
-  if (wordList(partnerWords).some((w) => hasWord(note, w))) return 'partner'
-  return null
+  return 'partner'
 }
 
 // "upper gate" and "Upper Gate" should read the same; short joining words are left alone

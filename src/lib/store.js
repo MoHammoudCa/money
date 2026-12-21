@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { preview } from './config.js'
 import { DEFAULT_SETTINGS } from './defaults.js'
 import { dueRecurring, goalsFor, todayStr, ymOf } from './calc.js'
-import { rowsToData } from './importer.js'
+import { rowsToData, withFromNote } from './importer.js'
 import { dropVisit } from './places.js'
 
 let state = {
@@ -104,6 +104,23 @@ export const actions = {
   },
   async deleteMany(ids) {
     for (const id of ids) await actions.deleteTx(id)
+  },
+
+  // Once: every expense gets its who-with tag from the rule (alone or work if the note says so,
+  // otherwise together). An entry added in this app with a tag picked by hand keeps that tag.
+  async applyWithRule() {
+    if (state.settings.withRule >= 2) return 0
+    const now = Date.now()
+    const changed = []
+    for (const t of state.transactions) {
+      if (t.type !== 'expense') continue
+      if (t.source === 'manual' && t.with) continue
+      const w = withFromNote(t.note || '')
+      if (w !== t.with) changed.push({ ...t, with: w, updatedAt: now })
+    }
+    if (changed.length) await backend.bulk({ transactions: changed })
+    await actions.saveSettings({ withRule: 2 })
+    return changed.length
   },
 
   // ---- recurring items

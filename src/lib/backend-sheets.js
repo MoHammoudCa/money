@@ -208,8 +208,8 @@ export function create(set) {
       enqueue([{ k: 'goals:' + ym, t: 'goals', ym, goals, names: Object.fromEntries(Object.keys(goals).map((key) => [key, cats[key]?.name || key])) }])
     },
     async putSettings(settings) {
-      const { monthlyIncome, withOptions, withLabels, partnerWords, lastExport, recurring } = settings
-      enqueue([{ k: 'settings', t: 'settings', settings: { monthlyIncome, withOptions, withLabels, partnerWords, lastExport, recurring } }])
+      const { monthlyIncome, withOptions, withLabels, partnerWords, lastExport, recurring, withRule } = settings
+      enqueue([{ k: 'settings', t: 'settings', settings: { monthlyIncome, withOptions, withLabels, partnerWords, lastExport, recurring, withRule } }])
     },
     async putCategory(cat) { enqueue([{ k: 'cat:' + cat.id, t: 'cat', row: cat }]) },
     async bulk({ transactions = [], categories = [], months = {} }) {

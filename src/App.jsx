@@ -24,6 +24,7 @@ export default function App() {
   const synced = s.mode === 'local' ? s.ready : Boolean(s.ready && s.sync.last)
   const day = todayStr()
   useEffect(() => { if (synced && s.user) actions.catchUpRecurring() }, [synced, s.user, day, s.settings.recurring?.length])
+  useEffect(() => { if (synced && s.user && !(s.settings.withRule >= 2)) actions.applyWithRule() }, [synced, s.user, s.settings.withRule])
 
   if (!s.ready) return <div className="app bare"><div className="center mu" style={{ textAlign: 'center' }}>Loading</div></div>
   if (!s.user) return <Login error={s.authError} />

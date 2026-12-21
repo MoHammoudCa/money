@@ -54,6 +54,8 @@ export const DEFAULT_SETTINGS = {
   lastExport: null,
   // monthly items: { id, type, amount, categoryId, place, note, account, with, day, start, lastMade, stopped }
   recurring: [],
+  // 2: who-with tags redone with the alone / work / otherwise together rule
+  withRule: 0,
 }
 
 // colours for the "with" tags, by position in the list above

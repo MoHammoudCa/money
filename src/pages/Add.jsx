@@ -16,7 +16,7 @@ export default function Add({ s, ix, id }) {
   const kept = window.claude?.hot?.data?.entry
   const [f, setF] = useState(() => kept && kept.for === (id || 'new') ? kept.form : existing
     ? { ...existing, amount: String(existing.amount) }
-    : { type: 'expense', amount: '', date: todayStr(), categoryId: '', place: '', with: null, account: lastAccount, note: '', month: '' })
+    : { type: 'expense', amount: '', date: todayStr(), categoryId: '', place: '', with: 'partner', account: lastAccount, note: '', month: '' })
   const [showAll, setShowAll] = useState(false)
   const [repeat, setRepeat] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
