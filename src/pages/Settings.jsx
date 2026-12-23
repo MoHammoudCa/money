@@ -101,7 +101,7 @@ export default function Settings({ s }) {
             {s.sync.status === 'syncing' ? 'Syncing' : s.sync.pending ? `${s.sync.pending} ${s.sync.pending === 1 ? 'change' : 'changes'} waiting to sync` : 'Everything is synced'}
           </span>
           <span className="mu" style={{ color: s.sync.pending ? '#5A4A00' : '#24503A' }}>
-            {s.sync.pending ? 'Saved on this phone. They go to the sheet as soon as there is signal.' : s.sync.last ? `Last checked at ${new Date(s.sync.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. The other phone's changes show up within a minute.` : 'Not checked yet.'}
+            {s.sync.pending ? 'Saved on this phone. They go to the sheet as soon as there is signal.' : s.sync.last ? `Last checked at ${new Date(s.sync.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. The other phone's changes show up within seconds.` : 'Not checked yet.'}
           </span>
           <button className="btn small" onClick={() => actions.syncNow()} disabled={s.sync.status === 'syncing'}>Sync now</button>
         </div>

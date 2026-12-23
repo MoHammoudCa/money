@@ -31,8 +31,8 @@ If you edit the script later, use Deploy > Manage deployments > Edit > New versi
 ## How syncing works
 
 - Each phone keeps a full copy and a list of changes not sent yet, so adding an expense works without signal.
-- Changes are sent a second after you make them, or as soon as there is signal again.
-- The other phone's changes arrive when the app opens, when it comes back to the front, and within a minute while it's open.
+- Changes are sent right after you make them, or as soon as there is signal again.
+- The other phone's changes arrive when the app opens, when it comes back to the front, and within about 10 seconds while it's open.
 - The sheet is the truth. Each entry is one row, so two phones adding at the same moment just add two rows. If both edit the very same entry at once, the later save wins.
 
 ## Working in the sheet directly

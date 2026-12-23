@@ -97,7 +97,8 @@ export function create(set) {
     for (const op of ops) queue = [...queue.filter((o) => o.k !== op.k), op]
     publish({ status: 'saving' })
     clearTimeout(timer)
-    timer = setTimeout(() => sync(), 1200)
+    // sent almost straight away, so the other phone can pick it up on its next check
+    timer = setTimeout(() => sync(), 400)
   }
 
   async function post(body) {
@@ -168,8 +169,20 @@ export function create(set) {
       if (wired) return
       wired = true
       // look for the other phone's changes every minute, and read everything when the app comes back to the front
-      setInterval(() => document.visibilityState === 'visible' && sync(), 60000)
-      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync(true))
+      // While the app is open it asks the sheet every 10 seconds whether anything changed. That check is
+      // tiny (the sheet answers "unchanged" from a counter), so the other phone's expense shows up within
+      // seconds. Opening or switching back to the app reads everything at once.
+      setInterval(() => document.visibilityState === 'visible' && sync(), 10000)
+      let lastFull = 0
+      const onOpen = () => {
+        if (document.visibilityState !== 'visible' || Date.now() - lastFull < 3000) return
+        lastFull = Date.now()
+        sync(true)
+      }
+      document.addEventListener('visibilitychange', onOpen)
+      // a home-screen app on iPhone often comes back through these instead
+      window.addEventListener('pageshow', onOpen)
+      window.addEventListener('focus', onOpen)
       window.addEventListener('online', () => sync())
     },
 
