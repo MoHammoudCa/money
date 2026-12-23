@@ -230,10 +230,13 @@ export function syncVisit(tx, link, who) {
     // we went, so it's off the want-to-go list
     ops.push({ k: 'ps:' + place.id, sheet: 'places', type: 'patch', id: place.id, row: { status: 'visited' } })
   }
-  ops.push({
-    k: 'v:' + vid, sheet: 'visits', type: 'put', id: vid,
-    row: { id: vid, placeId: place.id, date: tx.date, withWho: withWhoOf(tx.with), note: '', createdBy: who || '' },
-  })
+  const visit = { placeId: place.id, date: tx.date, withWho: withWhoOf(tx.with) }
+  // a visit already in the sheet only gets what the expense knows, so a note written on Our places
+  // stays. One still waiting to be sent has to go as a full row, or it would never be added.
+  const unsent = state.outbox.some((o) => o.k === 'v:' + vid && o.type === 'put')
+  ops.push(hasVisit(tx.id) && !unsent
+    ? { k: 'v:' + vid, sheet: 'visits', type: 'patch', id: vid, row: visit }
+    : { k: 'v:' + vid, sheet: 'visits', type: 'put', id: vid, row: { id: vid, ...visit, note: '', createdBy: who || '' } })
   enqueue(ops)
 }
 
