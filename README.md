@@ -2,7 +2,7 @@
 
 A monthly budget for two people who share expenses. You log what you spend, set a goal for each category, and see how much is left this month. It works on any phone, even without signal, and both phones stay in sync.
 
-![The month screen and the analytics screen, with sample data](docs/screenshot.png)
+![The home screen, the Saving for screen and the analytics screen, with made-up data](docs/screenshot.png)
 
 It's free to run. There's no server and no subscription: your entries live in a Google Sheet that belongs to you.
 
