@@ -52,9 +52,10 @@ h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.5px; }
 .it.slim { min-height: 44px; }
 .it .lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .it .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow > .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .it .txt .mu { display: block; overflow: hidden; text-overflow: ellipsis; }
 .amt { font-weight: 600; white-space: nowrap; }
-.amt.in { color: #1B7A4B; }
+.amt.up { color: #1B7A4B; }
 
 .badge { display: flex; align-items: center; justify-content: center; flex: none; font-size: 13px; font-weight: 700; }
 .dot { width: 10px; height: 10px; border-radius: 5px; flex: none; display: inline-block; }

@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from './defaults.js'
 import { dueRecurring, goalsFor, todayStr, ymOf } from './calc.js'
 import { rowsToData, withFromNote } from './importer.js'
 import { dropVisit } from './places.js'
+import { readPots } from './savings.js'
 
 let state = {
   ready: false,
@@ -146,6 +147,27 @@ export const actions = {
     await actions.saveSettings({ recurring: items.map((r) => (last[r.id] ? { ...r, lastMade: last[r.id] } : r)) })
     if (fresh.length) await backend.bulk({ transactions: fresh })
     return fresh.length
+  },
+
+  // ---- things you're saving for (see savings.js)
+  async savePot({ id, name, kind, target, by }, already = 0) {
+    const now = Date.now()
+    const potId = id || newId().slice(0, 8)
+    const ts = readPots(state.settings).find((p) => p.id === potId)?.ts || now
+    const rows = { ['pot:' + potId]: { name, kind, target, by, ts } }
+    if (already > 0) rows['potmove:' + newId().slice(0, 12)] = { pot: potId, amount: already, date: todayStr(), note: '', who: state.user?.uid || '', start: true, ts: now }
+    await backend.putKeys(rows)
+    return potId
+  },
+  // a minus amount takes money out
+  movePot: (potId, { amount, date, note }) => backend.putKeys({
+    ['potmove:' + newId().slice(0, 12)]: { pot: potId, amount, date, note, who: state.user?.uid || '', ts: Date.now() },
+  }),
+  deleteMove: (id) => backend.putKeys({ ['potmove:' + id]: null }),
+  deletePot(id) {
+    const pot = readPots(state.settings).find((p) => p.id === id)
+    if (!pot) return
+    return backend.putKeys(Object.fromEntries([['pot:' + id, null], ...pot.moves.map((m) => ['potmove:' + m.id, null])]))
   },
 
   async importRows(rows) {

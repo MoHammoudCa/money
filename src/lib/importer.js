@@ -2,6 +2,7 @@
 // The same function is used for the first big import and for any later top-up,
 // so rows that were already imported are recognised and skipped.
 
+import { readPots } from './savings.js'
 import { toDateStr, ymOf, shiftMonth, monthName } from './calc.js'
 
 // Money Manager's top-level names that map onto our groups; anything else becomes its own group
@@ -179,7 +180,7 @@ export async function readMoneyManagerFile(file) {
 
 // ---- export, used as the backup
 
-export async function exportEverything({ transactions, categories, months }, fileName) {
+export async function exportEverything({ transactions, categories, months, settings }, fileName) {
   const XLSX = await import('@e965/xlsx')
   const byId = Object.fromEntries(categories.map((c) => [c.id, c]))
   const tx = [...transactions].sort((a, b) => b.ts - a.ts).map((t) => ({
@@ -202,9 +203,14 @@ export async function exportEverything({ transactions, categories, months }, fil
     }
   }
   const cats = categories.map((c) => ({ Id: c.id, Name: c.name, Group: byId[c.parentId]?.name || '', Kind: c.kind, Archived: !!c.archived }))
+  const saving = readPots(settings).flatMap((p) => {
+    const pot = { 'Saving for': p.name, Target: p.target, By: p.by || '' }
+    return p.moves.length ? p.moves.map((m) => ({ ...pot, Date: m.date, Amount: m.amount, Note: m.note || (m.start ? 'Already saved' : ''), 'Added by': m.who })) : [pot]
+  })
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tx), 'Transactions')
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(goals), 'Goals')
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cats), 'Categories')
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(saving), 'Saving for')
   XLSX.writeFile(wb, fileName)
 }

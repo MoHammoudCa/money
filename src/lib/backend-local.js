@@ -64,6 +64,9 @@ export function create(set, get) {
     async putSettings(settings) {
       update({ settings })
     },
+    async putKeys(rows) {
+      update({ settings: { ...get().settings, ...rows } })
+    },
     async putCategory(cat) {
       const rest = get().categories.filter((c) => c.id !== cat.id)
       update({ categories: [...rest, cat].sort((a, b) => a.order - b.order) })

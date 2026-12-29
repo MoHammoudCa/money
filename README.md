@@ -15,6 +15,7 @@ The live site linked to this repo is our personal one, so it only opens with our
 - **Add an expense** with the + button: amount, category, place, who you were with, card or cash.
 - **See the month at a glance:** what's left, what you can spend per day, and whether you're on pace to save.
 - **Set a goal per category** and see which ones are over.
+- **Save for something**, like a wedding or a trip: set the amount and a month, put money in, and see how much it needs each month.
 - **Repeat an entry every month**, for a subscription or a salary.
 - **Look back** by month, category, place or person, as a list, a calendar or charts.
 - **Change many entries at once** with the tick button on the Entries screen.
@@ -91,6 +92,8 @@ You can work in the sheet directly:
 Changes are sent right after you make them, or once there's signal again. The other phone shows them within about 10 seconds while the app is open. If both of you edit the same entry at the same moment, the later save wins.
 
 **Linked to Our places.** If you run both sites, an expense at a place that's on Our places also counts as a visit there. If the phone isn't linked by itself, type the Our places passcode once in Settings > Our places. The visit's id is `m-` plus the expense's id, so editing or deleting the expense updates the visit.
+
+**Saving for something.** Under Goals > Saving for. Putting money in isn't an expense, it's part of what the month saved. When you pay for something out of it, take the amount out there and log the expense as usual. These are kept as `pot:` and `potmove:` rows in the Settings tab; leave those rows alone.
 
 Not built yet: the calendar shows expenses only, and a monthly item can't be edited (stop it and add it again).
 

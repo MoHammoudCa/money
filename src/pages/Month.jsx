@@ -1,7 +1,8 @@
-import { Bar, Dot, Head, Icon, TxRow } from '../components/ui.jsx'
+import { Badge, Bar, Dot, Head, Icon, TxRow } from '../components/ui.jsx'
 import {
   budgetOf, expensesIn, goalsFor, incomeIn, money, monthName, monthsWithData, pace, spentFor, sum, todayStr, totalsByCategory, whole, ymOf,
 } from '../lib/calc.js'
+import { kindOf, readPots } from '../lib/savings.js'
 
 export default function Month({ s, ix, ym, setYm }) {
   const rows = expensesIn(s.transactions, ym)
@@ -19,6 +20,7 @@ export default function Month({ s, ix, ym, setYm }) {
   const card = sum(rows.filter((t) => t.account === 'card'), (t) => t.amount)
   const cash = sum(rows.filter((t) => t.account !== 'card'), (t) => t.amount)
   const latest = s.transactions.filter((t) => t.month === ym).sort((a, b) => b.ts - a.ts).slice(0, 3)
+  const pots = p.current ? readPots(s.settings) : []
   const empty = s.transactions.length === 0
 
   return (
@@ -144,6 +146,21 @@ export default function Month({ s, ix, ym, setYm }) {
             </div>
           </div>
         </div>
+
+        {pots.length > 0 && (
+          <div className="t" style={{ gap: 0 }}>
+            <div className="hrow"><span className="h">Saving for</span>{pots.length > 3 && <a className="link" href="#/saving">All {pots.length}</a>}</div>
+            {pots.slice(0, 3).map((pot) => (
+              <a key={pot.id} className="it" href={`#/pot/${pot.id}`}>
+                <Badge icon={kindOf(pot).icon} colour={kindOf(pot).tint} />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5, padding: '10px 0' }}>
+                  <span className="hrow"><span className="txt">{pot.name}</span><span className="amt">${whole(pot.saved)} <span className="mu" style={{ fontWeight: 400 }}>of ${whole(pot.target)}</span></span></span>
+                  <Bar value={pot.saved} max={pot.target} colour={kindOf(pot).deep} />
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
 
         <div className="t" style={{ gap: 0 }}>
           <div className="hrow"><span className="h">Latest</span><a className="link" href="#/entries">All entries</a></div>

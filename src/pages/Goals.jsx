@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { actions } from '../lib/store.js'
-import { Badge, Head } from '../components/ui.jsx'
+import { Badge, GoalTabs, Head } from '../components/ui.jsx'
 import { budgetOf, expensesIn, goalsFor, incomeIn, monthName, recentAverage, shiftMonth, spentFor, whole } from '../lib/calc.js'
 
 const nice = (n) => Math.max(5, Math.round(n / 5) * 5)
@@ -31,6 +31,7 @@ export default function Goals({ s, ix, ym }) {
   return (
     <div className="app">
       <Head title="Goals" right={<span className="pill" style={{ background: 'var(--pink)' }}>{monthName(ym)}</span>} />
+      <GoalTabs on="month" />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) minmax(0, 1fr)', gap: 10 }}>
         <div className="t" style={{ background: 'var(--sky)' }}>

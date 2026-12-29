@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { rowsToData, withFromNote, placeFromNote } from '../src/lib/importer.js'
 import { DEFAULT_CATEGORIES } from '../src/lib/defaults.js'
 import { applyQueue, resolveCategory } from '../src/lib/backend-sheets.js'
+import { potPlan, putIn, readPots } from '../src/lib/savings.js'
 import * as c from '../src/lib/calc.js'
 
 // who-with and place, read from a note
@@ -95,6 +96,34 @@ const have = (f) => fs.existsSync(new URL(f, seedDir))
   assert.equal(c.dueRecurring([{ ...r, day: 5, start: '2027-01' }], '2026-12-31').length, 0)
 }
 console.log('recurring checks passed')
+
+// things you're saving for
+{
+  const settings = {
+    monthlyIncome: 1,
+    'pot:w': { name: 'Wedding', kind: 'wedding', target: 1000, by: '2027-03', ts: 1 },
+    'pot:gone': null,
+    'potmove:a': { pot: 'w', amount: 200, date: '2026-12-01', start: true, ts: 1 },
+    'potmove:b': { pot: 'w', amount: 150, date: '2026-12-10', ts: 2 },
+    'potmove:c': { pot: 'w', amount: -50, date: '2026-12-11', ts: 3 },
+    'potmove:d': null,
+  }
+  const pots = readPots(settings)
+  assert.deepEqual(pots.map((x) => [x.id, x.saved, x.moves.map((m) => m.id).join('')]), [['w', 300, 'cba']])
+  assert.equal(putIn(pots, '2026-12'), 100, 'what you already had is not from this month')
+  // 700 left, plus the 100 this month already gave, over December to March
+  assert.deepEqual(potPlan(pots[0], '2026-12-29'), { left: 700, done: false, late: false, monthly: 200, thisMonth: 100 })
+  assert.equal(potPlan(pots[0], '2027-04-01').late, true)
+  assert.equal(potPlan({ ...pots[0], by: '' }, '2026-12-29').monthly, 0)
+  assert.equal(potPlan({ ...pots[0], target: 300 }, '2026-12-29').done, true)
+  // both phones add money at once: each change is its own row, so neither is lost
+  const both = applyQueue({ entries: [], categories: [], goals: {}, settings }, [
+    { t: 'settings', settings: { 'potmove:e': { pot: 'w', amount: 10, date: '2026-12-12', ts: 4 } } },
+    { t: 'settings', settings: { monthlyIncome: 2 } },
+  ])
+  assert.equal(readPots(both.settings)[0].saved, 310)
+}
+console.log('saving checks passed')
 
 if (!have('rows.json') || !have('expected.json')) { console.log('all checks passed (no personal export to compare against)'); process.exit(0) }
 

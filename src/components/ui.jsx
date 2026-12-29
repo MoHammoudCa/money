@@ -1,4 +1,5 @@
 import { money, shortDay } from '../lib/calc.js'
+import { go } from '../lib/route.js'
 
 const PATHS = {
   home: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -27,6 +28,9 @@ const PATHS = {
   chev: <path d="M6 9l6 6 6-6" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   cal: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
+  rings: <><circle cx="9" cy="15" r="5.5" /><circle cx="15.5" cy="15" r="5.5" /><path d="M7 5h4l1 1.8L9 9.5 6 6.8z" /></>,
+  plane: <path d="M21 3L3 10.5l6.5 3L12.5 20 21 3zM9.5 13.5L21 3" />,
+  star: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" />,
   heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
 }
 
@@ -92,6 +96,12 @@ export function Segments({ parts, label }) {
   )
 }
 
+// the two halves of the Goals screen
+export function GoalTabs({ on }) {
+  const tab = (key, path, label) => <button type="button" className={on === key ? 'on' : ''} aria-pressed={on === key} onClick={() => go(path)}>{label}</button>
+  return <div className="segctl">{tab('month', '/goals', 'Monthly spending')}{tab('saving', '/saving', 'Saving for')}</div>
+}
+
 export function Nav({ active }) {
   const item = (key, href, label, icon) => (
     <a href={href} aria-label={label} className={key === active ? 'on' : ''} aria-current={key === active ? 'page' : undefined}><Icon name={icon} /></a>
@@ -130,7 +140,7 @@ export function TxRow({ tx, ix, labels, showDate, selecting, selected, onToggle 
         {badge}
         <span className="txt">{title}<span className="mu">{meta}</span></span>
       </span>
-      <span className={'amt' + (tx.type === 'income' ? ' in' : '')}>{tx.type === 'income' ? '+' : ''}{money(tx.amount)}</span>
+      <span className={'amt' + (tx.type === 'income' ? ' up' : '')}>{tx.type === 'income' ? '+' : ''}{money(tx.amount)}</span>
     </Tag>
   )
 }

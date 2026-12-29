@@ -224,6 +224,10 @@ export function create(set) {
       const { monthlyIncome, withOptions, withLabels, partnerWords, lastExport, recurring, withRule } = settings
       enqueue([{ k: 'settings', t: 'settings', settings: { monthlyIncome, withOptions, withLabels, partnerWords, lastExport, recurring, withRule } }])
     },
+    // single rows of the Settings tab, each sent on its own so the two phones don't overwrite each other's
+    async putKeys(rows) {
+      enqueue(Object.entries(rows).map(([key, value]) => ({ k: 'settings:' + key, t: 'settings', settings: { [key]: value } })))
+    },
     async putCategory(cat) { enqueue([{ k: 'cat:' + cat.id, t: 'cat', row: cat }]) },
     async bulk({ transactions = [], categories = [], months = {} }) {
       // categories first, so the entries can be written with their category names

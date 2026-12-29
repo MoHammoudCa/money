@@ -12,6 +12,7 @@ import Entries from './pages/Entries.jsx'
 import Category from './pages/Category.jsx'
 import Analytics from './pages/Analytics.jsx'
 import Goals from './pages/Goals.jsx'
+import Saving, { Pot, PotForm } from './pages/Saving.jsx'
 import Settings from './pages/Settings.jsx'
 
 export default function App() {
@@ -38,7 +39,7 @@ export default function App() {
   if (!s.user) return <Login error={s.authError} />
 
   const props = { s, ix, ym, setYm, route }
-  const [, page, arg] = route.path.split('/')
+  const [, page, arg, sub] = route.path.split('/')
 
   if (page === 'add') return <Add {...props} key="new" />
   if (page === 'edit') return <Add {...props} id={arg} key={arg} />
@@ -47,5 +48,8 @@ export default function App() {
   if (page === 'entries') return <><Entries {...props} /><Nav active="entries" /></>
   if (page === 'analytics') return <><Analytics {...props} /><Nav active="analytics" /></>
   if (page === 'goals') return <><Goals {...props} /><Nav active="goals" /></>
+  if (page === 'saving') return <><Saving {...props} /><Nav active="goals" /></>
+  if (page === 'pot' && (arg === 'new' || sub === 'edit')) return <PotForm {...props} id={arg === 'new' ? null : arg} key={arg} />
+  if (page === 'pot') return <><Pot {...props} id={arg} key={arg} /><Nav active="goals" /></>
   return <><Month {...props} /><Nav active="month" /></>
 }
