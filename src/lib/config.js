@@ -1,15 +1,22 @@
-// `VITE_PREVIEW=1 npm run build` makes a build that keeps everything in the browser, for trying things out.
-export const preview = import.meta.env.VITE_PREVIEW === '1'
+// Everything to change when you make this site your own is in this file.
 
-// The web app link of the sheet's script (Deploy > Manage deployments, it ends in /exec).
-// With it set here, a phone only needs a name and the secret phrase to connect.
-// The link alone opens nothing: the script answers only to the phrase, which is never kept in this code.
-export const sheetUrl =
-  import.meta.env.VITE_SHEET_URL ||
+// 1. The web app link of your sheet's script (Deploy > Manage deployments, it ends in /exec).
+// The link alone opens nothing: the script answers only to the secret phrase, which is never kept in this code.
+const SHEET_URL =
   'https://script.google.com/macros/s/AKfycbzJ86gL3UjvgVnykSqVMoJq4KwdPFF7h03qdjFzxbyW_a0BT2HTj-jO6wykKCgK8FYk/exec'
 
-// The people who use it. The connect screen offers these names, and entries show who added them.
+// 2. The people who use it. The connect screen offers these names, and entries show who added them.
 export const people = [
   { name: 'Mhmd', tint: 'var(--sky)', tilt: -6 },
   { name: 'Rimo', tint: 'var(--pink)', tilt: 6 },
 ]
+
+// 3. The script link of an Our places site, to count expenses as visits there. Set it to '' if you don't have one.
+export const placesUrl =
+  'https://script.google.com/macros/s/AKfycbxoV-mx4Bjx1cOsiO0e_FMQMUzYKouDZt6WvA8U08JMxCWcQGAL03c2a4UgHswvFY0MmQ/exec'
+
+// Nothing to change below. `VITE_PREVIEW=1 npm run dev` keeps everything in the browser, for trying things out.
+// (the env is missing when the tests run in plain Node)
+const env = import.meta.env || {}
+export const preview = env.VITE_PREVIEW === '1'
+export const sheetUrl = env.VITE_SHEET_URL || SHEET_URL

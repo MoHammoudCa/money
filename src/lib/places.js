@@ -8,8 +8,7 @@
 // expense finds the same visit again, and sending it twice changes nothing.
 
 import { useSyncExternalStore } from 'react'
-
-export const PLACES_URL = 'https://script.google.com/macros/s/AKfycbxoV-mx4Bjx1cOsiO0e_FMQMUzYKouDZt6WvA8U08JMxCWcQGAL03c2a4UgHswvFY0MmQ/exec'
+import { placesUrl } from './config.js'
 
 const THEIR_KEY = 'ourplaces.key' // saved by the places site itself
 const OUR_KEY = 'money.places.key'
@@ -56,11 +55,12 @@ const emit = (patch) => {
 const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l) }
 export const usePlaces = () => useSyncExternalStore(subscribe, () => state)
 
-export const passcode = () => ls.get(OUR_KEY) || ls.get(THEIR_KEY) || ''
+// with no places site set in config.js there's nothing to unlock, so the link stays off
+export const passcode = () => (placesUrl && (ls.get(OUR_KEY) || ls.get(THEIR_KEY))) || ''
 
 async function call(body, key = passcode()) {
   // text/plain on purpose: Apps Script can't answer the preflight a JSON content type would trigger
-  const res = await fetch(PLACES_URL, {
+  const res = await fetch(placesUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ ...body, key }),

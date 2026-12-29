@@ -219,7 +219,7 @@ export default function Add({ s, ix, id }) {
               }}>{p}</button>)}
             </div>
           )}
-          {!preview && !linkable && (pl.status === 'off' || pl.status === 'wrong') && f.place.trim() && (
+          {!preview && placesUrl && !linkable && (pl.status === 'off' || pl.status === 'wrong') && f.place.trim() && (
             <a className="mu" href="#/settings" style={{ textDecoration: 'underline' }}>This phone isn't linked to Our places yet, so it won't count as a visit there. Link it in Settings.</a>
           )}
           {linkable && f.place.trim() && (matched ? (

@@ -4,6 +4,7 @@ import { BackButton, Badge, Head, Icon } from '../components/ui.jsx'
 import { exportEverything, readMoneyManagerFile } from '../lib/importer.js'
 import { money, ordinal, todayStr } from '../lib/calc.js'
 import { loadPlaces, passcode, setPasscode, usePlaces } from '../lib/places.js'
+import { placesUrl } from '../lib/config.js'
 
 export default function Settings({ s }) {
   const file = useRef(null)
@@ -167,7 +168,7 @@ export default function Settings({ s }) {
         </div>
       </div>
 
-      {s.mode !== 'local' && (
+      {s.mode !== 'local' && placesUrl && (
         <div className="t" style={{ background: 'var(--pink)', gap: 6 }}>
           <span style={{ fontSize: 14, fontWeight: 600 }}>Our places</span>
           {pl.status === 'ok' || (pl.status === 'loading' && pl.places.length) ? (

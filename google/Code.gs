@@ -3,7 +3,8 @@
  *
  * Set-up, once:
  *   1. In the spreadsheet: Extensions > Apps Script. Replace what's there with this file.
- *   2. Change SECRET below to a phrase of your own. Don't share it.
+ *   2. Change SECRET below to a phrase of your own, 12 characters or more. Four random words work well.
+ *      Anyone can reach the script's link, so a long phrase is what keeps your data private. Don't share it.
  *   3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone.
  *   4. Copy the web app link. In the app, paste the link and type the same phrase.
  *
@@ -44,7 +45,7 @@ function doPost(e) {
   let out
   try {
     const req = JSON.parse(e.postData.contents)
-    if (SECRET === 'change-this-phrase') out = { error: 'setup' }
+    if (SECRET === 'change-this-phrase' || SECRET.length < 12) out = { error: 'setup' }
     else if (req.secret !== SECRET) out = { error: 'secret' }
     else {
       const lock = LockService.getScriptLock()

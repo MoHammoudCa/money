@@ -65,7 +65,7 @@ export default function Login({ error }) {
     } catch (err) {
       setProblem(navigator.onLine === false ? "You're offline. Connect once with signal, after that it works without."
         : err.message === 'secret' ? "The sheet answered, but that isn't its secret phrase."
-        : err.message === 'setup' ? "The script still has the example phrase. Change SECRET in the script and deploy it again."
+        : err.message === 'setup' ? "The script needs a phrase of your own, at least 12 characters long. Change SECRET in the script and deploy a new version."
         : "That link didn't answer. It should be the web app link from the script's Deploy screen, ending in /exec.")
     }
     setBusy(false)

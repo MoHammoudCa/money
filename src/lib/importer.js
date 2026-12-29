@@ -171,7 +171,7 @@ function normaliseRow(r) {
 }
 
 export async function readMoneyManagerFile(file) {
-  const XLSX = await import('xlsx')
+  const XLSX = await import('@e965/xlsx')
   const wb = XLSX.read(await file.arrayBuffer())
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null })
   return rows.map(normaliseRow).filter((r) => r.date)
@@ -180,7 +180,7 @@ export async function readMoneyManagerFile(file) {
 // ---- export, used as the backup
 
 export async function exportEverything({ transactions, categories, months }, fileName) {
-  const XLSX = await import('xlsx')
+  const XLSX = await import('@e965/xlsx')
   const byId = Object.fromEntries(categories.map((c) => [c.id, c]))
   const tx = [...transactions].sort((a, b) => b.ts - a.ts).map((t) => ({
     Date: t.date,

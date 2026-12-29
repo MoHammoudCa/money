@@ -9,10 +9,10 @@
     "test": "node tests/logic.test.mjs && node tests/places.test.mjs"
   },
   "dependencies": {
+    "@e965/xlsx": "0.20.3",
     "@fontsource/dm-sans": "^5.3.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "xlsx": "^0.18.5"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
