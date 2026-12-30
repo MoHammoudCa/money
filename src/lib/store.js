@@ -170,6 +170,23 @@ export const actions = {
     return backend.putKeys(Object.fromEntries([['pot:' + id, null], ...pot.moves.map((m) => ['potmove:' + m.id, null])]))
   },
 
+  // ---- the month review (see review.js)
+  setWorth: (txId, yes) => backend.putKeys({ ['worth:' + txId]: yes === null ? null : { yes, who: state.user?.uid || '' } }),
+  // A limit for the month ahead. `before` is the goal to go back to if you change your mind,
+  // and a cut never raises it.
+  async pickChange(ym, catId, limit, was) {
+    const old = state.settings[`change:${ym}:${catId}`]
+    const before = old ? old.before : goalsFor(state.months, ym)[catId] ?? null
+    if (before > 0) limit = Math.min(limit, before)
+    await backend.putKeys({ [`change:${ym}:${catId}`]: { limit, before, was: old?.was ?? was, ts: old?.ts || Date.now() } })
+    return actions.setGoal(ym, catId, limit)
+  },
+  async dropChange(ym, catId) {
+    const old = state.settings[`change:${ym}:${catId}`]
+    await backend.putKeys({ [`change:${ym}:${catId}`]: null })
+    return actions.setGoal(ym, catId, old?.before ?? null)
+  },
+
   async importRows(rows) {
     const { transactions, newCategories } = rowsToData(rows, state.categories, { partnerWords: state.settings.partnerWords })
     const have = new Set(state.transactions.map((t) => t.id))

@@ -1,6 +1,7 @@
 // Uses the built site the way a phone does: connect, add, edit, delete, save for something, open every page.
 // The sheet's real script answers, on a sheet that only exists in memory.
 import assert from 'node:assert/strict'
+import { shiftMonth, todayStr, ymOf } from '../src/lib/calc.js'
 import { people, placesUrl, sheetUrl } from '../src/lib/config.js'
 import { openSite, run, until } from './browser.mjs'
 import { fakeSheet } from './fake-sheet.mjs'
@@ -105,6 +106,29 @@ await run(site, {
       await until('the visit was sent', () => visits.some((v) => v.placeId === 'p1'))
     },
   }),
+  'review the month and plan a cut': async () => {
+    const month = ymOf(todayStr())
+    const next = shiftMonth(month, 1)
+    // four dinners make it a habit, and 40 is the goal already there
+    for (let i = 0; i < 4; i++) await add(one, { amount: '20', category: 'Dinner' })
+    await until('the dinners are in the sheet', () => entries().filter((r) => r.Category === 'Dinner').length === 4)
+    const settings = () => Object.fromEntries(sheet.rows('Settings').map((r) => [r.Key, r.Value]))
+    const goal = () => sheet.rows('Goals').find((r) => r.Month === next && r.Category === 'Dinner')?.Goal
+    await one.goto(site.site + '#/goals')
+    await one.getByLabel('Dinner goal').fill('40')
+    await one.getByLabel('Dinner goal').blur()
+    await one.goto(site.site + '#/analytics')
+    await one.getByRole('link', { name: /^Review/ }).tap()
+    await one.getByRole('button', { name: /^Yes, / }).first().tap()
+    await until('the answer is in the sheet', () => Object.keys(settings()).some((k) => k.startsWith('worth:')))
+    await one.getByRole('button', { name: /^Cut Dinner/ }).tap()
+    await until("the cut is next month's goal, and no higher than the old one", () => goal() === 40)
+    await one.getByLabel('Most to spend on Dinner').fill('35')
+    await one.getByLabel('Most to spend on Dinner').blur()
+    await until('the new limit is in the sheet', () => goal() === 35)
+    await one.getByRole('button', { name: 'Drop Dinner' }).tap()
+    await until('dropping it brings the old goal back', () => goal() === 40)
+  },
   'delete an expense': async () => {
     const id = entries()[0].Id
     await one.goto(site.site + '#/edit/' + id)

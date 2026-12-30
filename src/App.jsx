@@ -13,6 +13,7 @@ import Category from './pages/Category.jsx'
 import Analytics from './pages/Analytics.jsx'
 import Goals from './pages/Goals.jsx'
 import Saving, { Pot, PotForm } from './pages/Saving.jsx'
+import Review from './pages/Review.jsx'
 import Settings from './pages/Settings.jsx'
 
 export default function App() {
@@ -47,6 +48,7 @@ export default function App() {
   if (page === 'cat') return <><Category {...props} id={decodeURIComponent(arg || '')} /><Nav active="month" /></>
   if (page === 'entries') return <><Entries {...props} /><Nav active="entries" /></>
   if (page === 'analytics') return <><Analytics {...props} /><Nav active="analytics" /></>
+  if (page === 'review') return <><Review {...props} ym={arg || ym} key={arg} /><Nav active="analytics" /></>
   if (page === 'goals') return <><Goals {...props} /><Nav active="goals" /></>
   if (page === 'saving') return <><Saving {...props} /><Nav active="goals" /></>
   if (page === 'pot' && (arg === 'new' || sub === 'edit')) return <PotForm {...props} id={arg === 'new' ? null : arg} key={arg} />

@@ -91,6 +91,13 @@ export default function Analytics({ s, ix }) {
         {TABS.map(([key, label]) => <button key={key} className={'chip' + (tab === key ? ' on' : '')} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
       </div>
 
+      {tab === 'overview' && single && expenses.length > 0 && (
+        <a className="t" href={`#/review/${span.from}`} style={{ background: 'var(--mint)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <span><span style={{ fontSize: 15, fontWeight: 600 }}>Review {monthName(span.from)}</span><span className="mu" style={{ display: 'block', color: '#24503A' }}>What changed, and what to cut or swap</span></span>
+          <Icon name="right" size={20} />
+        </a>
+      )}
+
       {tab === 'overview' && span.from === span.to && <MonthStats s={s} ix={ix} ym={span.from} />}
 
       {tab === 'overview' && span.from !== span.to && (<>

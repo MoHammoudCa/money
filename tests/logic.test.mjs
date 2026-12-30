@@ -7,6 +7,7 @@ import { rowsToData, withFromNote, placeFromNote } from '../src/lib/importer.js'
 import { DEFAULT_CATEGORIES } from '../src/lib/defaults.js'
 import { applyQueue, resolveCategory } from '../src/lib/backend-sheets.js'
 import { potPlan, putIn, readPots } from '../src/lib/savings.js'
+import { biggestBuys, changesFor, everyMonth, habits, swaps, whatChanged } from '../src/lib/review.js'
 import * as c from '../src/lib/calc.js'
 
 // who-with and place, read from a note
@@ -124,6 +125,35 @@ console.log('recurring checks passed')
   assert.equal(readPots(both.settings)[0].saved, 310)
 }
 console.log('saving checks passed')
+
+// the month review
+{
+  const ix = c.indexCategories([
+    { id: 'food', parentId: null }, { id: 'food.coffee', name: 'Coffee', parentId: 'food' }, { id: 'food.lunch', name: 'Lunch', parentId: 'food' },
+    { id: 'subscriptions', parentId: null }, { id: 'subscriptions.tv', name: 'TV', parentId: 'subscriptions' },
+  ])
+  let n = 0
+  const buy = (date, categoryId, amount, place = '', id = 'x' + ++n) => ({ id, type: 'expense', date, month: date.slice(0, 7), categoryId, amount, place })
+  const txs = [
+    buy('2026-10-05', 'food.coffee', 3, 'Kiosk'), buy('2026-10-06', 'food.coffee', 3, 'Kiosk'), buy('2026-10-07', 'food.lunch', 50),
+    buy('2026-11-05', 'food.coffee', 6, 'Cafe'), buy('2026-11-07', 'food.lunch', 54),
+    ...[1, 2, 3, 4, 5, 6].map((d) => buy('2026-12-0' + d, 'food.coffee', 6, 'Cafe')),
+    buy('2026-12-07', 'food.lunch', 20), buy('2026-12-08', 'subscriptions.tv', 10), buy('2026-12-09', 'food.lunch', 9, 'Gym', 'r-1-2026-12'),
+  ]
+  const changed = whatChanged(txs, '2026-12')
+  assert.deepEqual([changed.months, changed.usual], [2, 58])
+  assert.deepEqual(changed.up.map((r) => [r.id, r.usual, r.diff]), [['food.coffee', 6, 30], ['subscriptions.tv', 0, 10]])
+  assert.deepEqual(changed.down.map((r) => [r.id, r.diff]), [['food.lunch', -23]])
+  assert.equal(whatChanged(txs, '2026-10').months, 0, 'nothing to compare the first month with')
+  assert.deepEqual(habits(txs, '2026-12', ix).map((h) => [h.id, h.times, h.each, h.fewer, h.saves]), [['food.coffee', 6, 6, 2, 12]])
+  assert.deepEqual(swaps(txs, '2026-12', ix).map((x) => [x.from.place, x.to.place, x.saves]), [['Cafe', 'Kiosk', 3]])
+  const monthly = everyMonth(txs, '2026-12', ix, [{ id: '1', type: 'expense', amount: 9, place: 'Gym' }, { id: '2', type: 'expense', amount: 5, stopped: true }])
+  assert.deepEqual(monthly.map((r) => [r.name, r.amount]), [['TV', 10], ['Gym', 9]])
+  assert.equal(biggestBuys(txs, '2026-12', ix)[0].amount, 20)
+  const plan = { 'change:2026-12:food.coffee': { limit: 30, ts: 1 }, 'change:2026-12:food.lunch': null, 'change:2027-01:food.lunch': { limit: 9, ts: 2 } }
+  assert.deepEqual(changesFor(plan, '2026-12', txs), [{ limit: 30, ts: 1, id: 'food.coffee', spent: 36 }])
+}
+console.log('review checks passed')
 
 if (!have('rows.json') || !have('expected.json')) { console.log('all checks passed (no personal export to compare against)'); process.exit(0) }
 

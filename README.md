@@ -15,6 +15,7 @@ The live site linked to this repo is our personal one, so it only opens with our
 - **Add an expense** with the + button: amount, category, place, who you were with, card or cash.
 - **See the month at a glance:** what's left, what you can spend per day, and whether you're on pace to save.
 - **Set a goal per category** and see which ones are over.
+- **Review the month together**: what changed, which habits cost the most, cheaper swaps, and one or two cuts for next month.
 - **Save for something**, like a wedding or a trip: set the amount and a month, put money in, and see how much it needs each month.
 - **Repeat an entry every month**, for a subscription or a salary.
 - **Look back** by month, category, place or person, as a list, a calendar or charts.
