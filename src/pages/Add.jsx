@@ -3,7 +3,7 @@ import { actions } from '../lib/store.js'
 import { back } from '../lib/route.js'
 import { Icon } from '../components/ui.jsx'
 import { monthName, ordinal, shiftMonth, todayStr, topPlaces, ymOf } from '../lib/calc.js'
-import { preview } from '../lib/config.js'
+import { placesUrl, preview } from '../lib/config.js'
 import { findPlace, guessCategory, learnAlias, hasVisit, loadPlaces, loggedThere, syncVisit, usePlaces } from '../lib/places.js'
 
 const TINTS = { food: '#EFECFF', transport: '#E4F0FF', outdoor: '#FFF3C4', subscriptions: '#FFE8F1', extra: '#E3F8EC', sports: '#DFF7F8', hygiene: '#EEF0F3', income: '#E3F8EC' }
