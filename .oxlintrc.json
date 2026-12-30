@@ -1,0 +1,6 @@
+{
+  "plugins": ["react"],
+  "env": { "browser": true, "es2024": true },
+  "categories": { "correctness": "off" },
+  "rules": { "no-undef": "error", "react/rules-of-hooks": "error" }
+}

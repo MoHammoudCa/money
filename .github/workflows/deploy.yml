@@ -27,7 +27,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # a failed check stops here, so the site keeps running the last good version
+      - run: npm test
+      - run: npm run test:pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

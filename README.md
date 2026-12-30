@@ -104,14 +104,15 @@ React and Vite, plain JavaScript, hosted on GitHub Pages. You need Node 22.
 ```
 npm install
 VITE_PREVIEW=1 npm run dev   # everything stays in the browser, no sheet needed
-npm test                     # import, month maths, offline queue, places link
+npm test                     # names that don't exist, import, month maths, offline queue, places link
+npm run test:pages           # builds the site and uses it in Chrome, with a pretend sheet
 npm run build
 ```
 
 - `google/Code.gs` is the script in the sheet. `src/lib/backend-sheets.js` talks to it and keeps the offline queue.
 - `src/lib/places.js` is the link to Our places.
 - `VITE_SHEET_URL` overrides the link in `config.js` for one build.
-- Every push to `main` publishes the site (`.github/workflows/deploy.yml`).
+- Every push to `main` runs both, then publishes the site (`.github/workflows/deploy.yml`). If a check fails, the last good version stays up.
 - The built page has a Content-Security-Policy, set in `vite.config.js`. If you make the app load something from a new address, add it there or the browser will block it.
 - Excel files are read with SheetJS 0.20.3, from the `@e965/xlsx` package. The `xlsx` package on npm stopped at 0.18.5, which has known security holes.
 - If a personal export and an `expected.json` sit in `src/seed/` (git-ignored), `npm test` checks the import against them too.
